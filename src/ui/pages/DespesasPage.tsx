@@ -39,6 +39,7 @@ import { StatusBanco } from '../components/StatusFontes';
 import { PaginacaoModerna } from '../components/PaginacaoModerna';
 import { PainelRaioX } from '../components/PainelRaioX';
 import { RaioXEmpresaSheet } from '../components/RaioXEmpresaSheet';
+import { BotaoReceitaFederal, ReceitaFederalDrawer } from '../components/ReceitaFederalDrawer';
 import { urlPdfOficialSegura } from '@/domain/seguranca';
 import { despesasRepository, type CredorRanking } from '@/repositories/despesasRepository';
 import {
@@ -143,6 +144,7 @@ export function DespesasPage() {
   } | null>(null);
   const [raioXChave, setRaioXChave] = useState<string | null>(null);
   const [atoSelecionado, setAtoSelecionado] = useState<ConexaoEmpresaDom | null>(null);
+  const [rfAlvo, setRfAlvo] = useState<{ cnpj: string; nome?: string } | null>(null);
 
   useEffect(() => {
     if (!pdfPreview) return;
@@ -314,6 +316,11 @@ export function DespesasPage() {
                   <span className="fg-mini-tag">{c.modalidade_principal}</span>
                 )}
               </div>
+              {c.cnpj_credor && (
+                <div style={{ marginTop: 6 }}>
+                  <BotaoReceitaFederal cnpj={c.cnpj_credor} nomeEmpresa={c.credor} onAbrir={setRfAlvo} />
+                </div>
+              )}
             </div>
           );
         },
@@ -1010,7 +1017,10 @@ export function DespesasPage() {
                       </h3>
                       <div className="fg-cell-sub" style={{ marginTop: 2 }}>
                         CNPJ {formatarCnpj(cx.cnpj)} · {cx.area}
-                        {cx.valorMencionado ? ` · Valor citado no ato: ${brl(cx.valorMencionado)}` : ''}
+                        {cx.valorMencionado ? ` · Valor no ato: ${brl(cx.valorMencionado)}` : ''}
+                      </div>
+                      <div style={{ marginTop: 6 }}>
+                        <BotaoReceitaFederal cnpj={cx.cnpj} nomeEmpresa={cx.credor} onAbrir={setRfAlvo} />
                       </div>
                     </div>
 
@@ -1142,6 +1152,9 @@ export function DespesasPage() {
 
       {/* Raio-X deslizante sem sair da tela */}
       <RaioXEmpresaSheet chave={raioXChave} onFechar={() => setRaioXChave(null)} />
+
+      {/* Consulta Receita Federal sob demanda (Sócios / QSA + CNAE + PNCP + CEIS/CNEP) */}
+      <ReceitaFederalDrawer alvo={rfAlvo} onFechar={() => setRfAlvo(null)} />
 
       {/* Leitura Integral do Ato Publicado no Diário Oficial */}
       <PainelRaioX

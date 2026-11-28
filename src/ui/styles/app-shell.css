@@ -2562,3 +2562,263 @@ a.fg-mini-chip:hover, button.fg-mini-chip:hover { border-color: var(--gru-blue);
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* ==========================================================================
+   FONTES E METODOLOGIA · FAIXA DE TRANSPARÊNCIA · DUPLA VERIFICAÇÃO
+   BLINDAGEM METODOLÓGICA · CONSULTA RECEITA FEDERAL (mesma identidade visual)
+   ========================================================================== */
+
+/* ---- Faixa de transparência (topo da Home) ---- */
+.fg-transp-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 14px;
+  padding: 9px 14px;
+  background: var(--gru-blue-soft);
+  border: 1px solid #d3e0f0;
+  border-left: 4px solid var(--gru-blue);
+  border-radius: 12px;
+  color: var(--gru-blue);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.fg-transp-strip__icon { display: inline-flex; color: var(--gru-blue); flex-shrink: 0; }
+.fg-transp-strip__text { margin: 0; flex: 1 1 260px; min-width: 0; font-weight: 600; }
+.fg-transp-strip__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--gru-blue);
+  color: #fff;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.fg-transp-strip__link:hover { background: var(--gru-red); }
+.fg-transp-strip__link:focus-visible { outline: 3px solid var(--gru-gold); outline-offset: 2px; }
+
+/* ---- Página Fontes e Metodologia ---- */
+.fg-fx-note {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  background: var(--gru-gold-soft);
+  border: 1px solid #f0dc9a;
+  border-left: 4px solid var(--gru-gold);
+  border-radius: 12px;
+  color: #5c4608;
+}
+.fg-fx-note p { margin: 0; font-size: 0.92rem; line-height: 1.55; }
+.fg-fx-note__icon { display: inline-flex; color: #8a6a0a; margin-top: 1px; }
+.fg-fx-aside {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 14px 2px 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--fg-text-muted);
+}
+.fg-fx-aside svg { flex-shrink: 0; margin-top: 2px; color: var(--gru-blue); }
+.fg-fx-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  counter-reset: passo;
+}
+@media (min-width: 720px) { .fg-fx-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .fg-fx-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.fg-fx-step {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  background: #fff;
+  border: 1px solid var(--fg-border);
+  border-radius: 14px;
+  padding: 14px;
+}
+.fg-fx-step__num {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gru-blue);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+.fg-fx-step strong { display: block; font-size: 0.92rem; color: var(--fg-text); }
+.fg-fx-step p { margin: 4px 0 0; font-size: 0.82rem; line-height: 1.5; color: var(--fg-text-muted); }
+.fg-fx-guide-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+/* ---- Dupla verificação nos decretos ---- */
+.fg-btn--gov {
+  background: #fff;
+  color: var(--gru-blue);
+  border: 1.5px solid var(--gru-blue);
+  font-weight: 800;
+}
+.fg-btn--gov:hover { background: var(--gru-blue); color: #fff; }
+.fg-btn--ghost-copy {
+  background: transparent;
+  color: #475569;
+  border: 1px dashed #94a3b8;
+  font-weight: 700;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.fg-btn--ghost-copy:hover { background: #f1f5f9; color: var(--gru-blue); border-color: var(--gru-blue); }
+.fg-btn--ghost-copy.is-copied { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+.fg-decree-verify {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--gru-blue-soft);
+  border: 1px solid #d3e0f0;
+  border-radius: 12px;
+}
+.fg-decree-verify__lbl { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gru-blue); }
+.fg-decree-verify__btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ---- Blindagem metodológica: toggle, nota GCM, saldo líquido ---- */
+.fg-fx-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2px 0 10px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid var(--fg-border);
+  border-radius: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+.fg-fx-toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.fg-fx-toggle__track {
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  transition: background 0.18s;
+}
+.fg-fx-toggle__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+  transition: transform 0.18s;
+}
+.fg-fx-toggle input:checked + .fg-fx-toggle__track { background: var(--gru-blue); }
+.fg-fx-toggle input:checked + .fg-fx-toggle__track .fg-fx-toggle__thumb { transform: translateX(18px); }
+.fg-fx-toggle input:focus-visible + .fg-fx-toggle__track { outline: 3px solid var(--gru-gold); outline-offset: 2px; }
+.fg-fx-toggle__text { font-size: 0.85rem; font-weight: 700; color: var(--fg-text); line-height: 1.35; }
+.fg-fx-toggle__text small { font-weight: 500; color: var(--fg-text-muted); }
+.fg-fx-toggle__hint { margin: -2px 2px 10px; font-size: 0.76rem; color: var(--fg-text-muted); line-height: 1.45; }
+
+.fg-fx-gcm-note,
+.fg-area-card__note {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  background: var(--gru-gold-soft);
+  border: 1px solid #f0dc9a;
+  border-radius: 10px;
+  color: #5c4608;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+.fg-area-card__note { margin: 8px 0 0; padding: 6px 8px; font-size: 0.7rem; text-align: left; }
+.fg-fx-gcm-note svg, .fg-area-card__note svg { flex-shrink: 0; margin-top: 2px; }
+
+.fg-bal__nums {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 8px;
+}
+.fg-bal__nums > div { background: #f8fafc; border: 1px solid var(--fg-border-light); border-radius: 10px; padding: 7px 9px; min-width: 0; }
+.fg-bal__nums dt { font-size: 0.64rem; font-weight: 700; color: var(--fg-text-muted); line-height: 1.25; }
+.fg-bal__nums dd { margin: 3px 0 0; font-size: 0.86rem; font-weight: 800; font-family: var(--font-mono); overflow-wrap: anywhere; }
+.fg-bal__saldo.is-pos { color: #047857; }
+.fg-bal__saldo.is-neg { color: #b91c1c; }
+.fg-bal__bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: #e2e8f0; }
+.fg-bal__bar-in { background: var(--gru-blue); }
+.fg-bal__bar-out { background: var(--gru-red); }
+.fg-bal__legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 7px; font-size: 0.74rem; color: #334155; }
+.fg-bal__dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+.fg-bal__dot--in { background: var(--gru-blue); }
+.fg-bal__dot--out { background: var(--gru-red); }
+.fg-bal__nota { margin: 10px 2px 0; font-size: 0.74rem; line-height: 1.5; color: var(--fg-text-muted); }
+@media (max-width: 420px) {
+  .fg-bal__nums { grid-template-columns: 1fr; }
+  .fg-bal__nums > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+}
+
+/* ---- Consulta Receita Federal (QSA e CNAE) ---- */
+.fg-rf-cta { display: flex; }
+.fg-rf-trigger {
+  background: #fff;
+  color: var(--gru-blue);
+  border: 1.5px solid #bfd2ea;
+  font-weight: 800;
+  font-size: 0.76rem;
+  padding: 5px 10px;
+  min-height: 30px;
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.fg-rf-trigger:hover { background: var(--gru-blue); color: #fff; border-color: var(--gru-blue); }
+.fg-rf-trigger--chip { min-height: 0; }
+.fg-rf { display: grid; gap: 16px; }
+.fg-rf__grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0; }
+@media (min-width: 520px) { .fg-rf__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fg-rf__campo { background: #f8fafc; border: 1px solid var(--fg-border-light); border-radius: 10px; padding: 9px 11px; min-width: 0; }
+.fg-rf__campo:first-child { grid-column: 1 / -1; }
+.fg-rf__campo dt { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--fg-text-muted); }
+.fg-rf__campo dd { margin: 3px 0 0; font-size: 0.9rem; font-weight: 700; color: var(--fg-text); overflow-wrap: anywhere; }
+.fg-rf__muted { font-weight: 500; color: var(--fg-text-muted); }
+.fg-rf__details { margin-top: 8px; border: 1px solid var(--fg-border-light); border-radius: 10px; background: #fff; }
+.fg-rf__details summary { cursor: pointer; padding: 9px 12px; font-size: 0.84rem; font-weight: 700; color: var(--gru-blue); }
+.fg-rf__lista { margin: 0; padding: 0 12px 12px 28px; display: grid; gap: 6px; font-size: 0.8rem; color: #334155; max-height: 260px; overflow: auto; overscroll-behavior: contain; }
+.fg-rf__lgpd { margin: 8px 2px 0; font-size: 0.72rem; line-height: 1.45; color: var(--fg-text-muted); }
+.fg-rf__estado { display: flex; align-items: center; gap: 10px; padding: 26px 4px; color: var(--gru-blue); font-weight: 700; }
+.fg-rf__erro {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  background: var(--gru-red-soft);
+  border: 1px solid #f3c6c4;
+  border-left: 4px solid var(--gru-red);
+  border-radius: 12px;
+  color: #7a1a18;
+}
+.fg-rf__erro svg { flex-shrink: 0; margin-top: 2px; }
+.fg-rf__erro p { margin: 4px 0 0; font-size: 0.86rem; line-height: 1.5; }
+.fg-rf__aviso { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 12px; padding: 9px 11px; background: var(--gru-gold-soft); border: 1px solid #f0dc9a; border-radius: 10px; font-size: 0.78rem; color: #5c4608; }
+.fg-rf__rodape-dados { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 14px; font-size: 0.72rem; color: var(--fg-text-muted); }
+.fg-rf__atualizar { margin-left: auto; background: none; border: 0; padding: 4px 6px; color: var(--gru-blue); font-weight: 800; font-size: 0.74rem; text-decoration: underline; cursor: pointer; }
+.fg-badge--red { background: var(--gru-red-soft); color: var(--gru-red-dark); border: 1px solid #f3c6c4; }

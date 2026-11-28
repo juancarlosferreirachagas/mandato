@@ -9,6 +9,7 @@ import { db, isRemoteDbEnabled } from '@/database/client';
 import { SNAPSHOT_TCE_GUARULHOS_2026 } from '@/database/contingenciaOficialGuarulhos';
 import { SNAPSHOT_TCE_GUARULHOS_2025 } from '@/database/contingenciaOficialGuarulhos2025';
 import { LINKS_OFICIAIS } from '@/domain/plataforma';
+import { ehOrgaoPublicoOuFolha } from '@/domain/fontesOficiais';
 import {
   carregarCredoresCompletos,
   carregarPagamentosDoCredor,
@@ -62,6 +63,8 @@ export interface CredorPorArea {
   total_liquido: number;
   qtd: number;
   ultimo_pagamento: string | null;
+  orgao_publico?: boolean;
+  repasse_interno?: boolean;
 }
 
 export interface CredorRanking {
@@ -389,13 +392,36 @@ export const despesasRepository = {
         qtd_credores: num(r.qtd_credores),
       }));
     }
-    return selecionarSnapshotDespesas(f.ano).porArea as DespesaPorArea[];
+
+    const baseAreas = selecionarSnapshotDespesas(f.ano).porArea as DespesaPorArea[];
+    if (f.mes && f.ano) {
+      try {
+        const todos = await carregarCredoresCompletos();
+        const mIdx = f.mes - 1;
+        const mapa = new Map<string, DespesaPorArea>(
+          baseAreas.map((a) => [a.area, { ...a, total_liquido: 0, qtd_pagamentos: 0, qtd_credores: 0 }])
+        );
+        for (const c of todos) {
+          const v = f.ano === 2025 ? c.meses2025[mIdx] ?? 0 : c.meses2026[mIdx] ?? 0;
+          if (v === 0) continue;
+          const alvo = mapa.get(c.area) ?? mapa.get('Administração, Finanças & Legislativo');
+          if (!alvo) continue;
+          alvo.total_liquido = Math.round((alvo.total_liquido + v) * 100) / 100;
+          alvo.qtd_pagamentos += 1;
+          alvo.qtd_credores += 1;
+        }
+        return Array.from(mapa.values()).sort((a, b) => b.total_liquido - a.total_liquido);
+      } catch {
+        // fallback snapshot anual
+      }
+    }
+    return baseAreas;
   },
 
   async credoresPorArea(
     area: string,
-    f: Pick<FiltroDespesas, 'ano' | 'mes'> = {},
-    limite = 25
+    f: Pick<FiltroDespesas, 'ano' | 'mes'> & { ocultarOrgaosPublicos?: boolean } = {},
+    limite = 35
   ): Promise<CredorPorArea[]> {
     const rows = await rpcSafe<CredorPorArea[]>('fg_despesas_area_credores', {
       p_area: area,
@@ -404,17 +430,61 @@ export const despesasRepository = {
       p_limit: limite,
     });
     if (rows && rows.length > 0) {
-      return rows.map((r) => ({
-        ...r,
-        total_liquido: num(r.total_liquido),
-        qtd: num(r.qtd),
-      }));
+      return rows
+        .map((r) => ({
+          ...r,
+          total_liquido: num(r.total_liquido),
+          qtd: num(r.qtd),
+          orgao_publico: ehOrgaoPublicoOuFolha(r.credor, r.cnpj_credor),
+        }))
+        .filter((r) => !f.ocultarOrgaosPublicos || !r.orgao_publico);
     }
 
-    const todos = selecionarSnapshotDespesas(f.ano).credores as SnapshotCredor[];
-    return todos
+    try {
+      const todos = await carregarCredoresCompletos();
+      const mIdx = f.mes && f.mes >= 1 ? f.mes - 1 : null;
+      const lista: CredorPorArea[] = [];
+
+      for (const c of todos) {
+        if (c.area !== area) continue;
+        const ehPublico = ehOrgaoPublicoOuFolha(c.credor, c.cnpj, c.repasseInterno);
+        if (f.ocultarOrgaosPublicos && ehPublico) continue;
+
+        let valor = 0;
+        let qtd = 0;
+        if (f.ano === 2025) {
+          valor = mIdx !== null ? c.meses2025[mIdx] ?? 0 : c.total2025;
+          qtd = mIdx !== null ? (valor > 0 ? 1 : 0) : c.qtd2025;
+        } else if (f.ano === 2026) {
+          valor = mIdx !== null ? c.meses2026[mIdx] ?? 0 : c.total2026;
+          qtd = mIdx !== null ? (valor > 0 ? 1 : 0) : c.qtd2026;
+        } else {
+          valor = c.totalConsolidado;
+          qtd = c.qtdConsolidado;
+        }
+
+        if (valor <= 0 && qtd <= 0) continue;
+        lista.push({
+          chave: c.chave,
+          credor: c.credor,
+          cnpj_credor: c.cnpj,
+          total_liquido: Math.round(valor * 100) / 100,
+          qtd,
+          ultimo_pagamento: c.ultimoPagamento,
+          orgao_publico: ehPublico,
+          repasse_interno: c.repasseInterno,
+        });
+      }
+
+      lista.sort((a, b) => b.total_liquido - a.total_liquido);
+      return lista.slice(0, limite);
+    } catch {
+      // fallback snapshot
+    }
+
+    const todosSnap = selecionarSnapshotDespesas(f.ano).credores as SnapshotCredor[];
+    return todosSnap
       .filter((c) => c.area === area)
-      .slice(0, limite)
       .map((c) => ({
         chave: c.chave,
         credor: c.credor,
@@ -422,7 +492,11 @@ export const despesasRepository = {
         total_liquido: c.total_liquido,
         qtd: c.qtd,
         ultimo_pagamento: c.ultimo_pagamento,
-      }));
+        orgao_publico: ehOrgaoPublicoOuFolha(c.credor, c.cnpj_credor, c.repasse_interno),
+        repasse_interno: Boolean(c.repasse_interno),
+      }))
+      .filter((c) => !f.ocultarOrgaosPublicos || !c.orgao_publico)
+      .slice(0, limite);
   },
 
   async ranking(f: FiltroRanking = {}): Promise<CredorRanking[]> {

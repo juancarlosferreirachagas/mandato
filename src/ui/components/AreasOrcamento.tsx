@@ -5,11 +5,13 @@ import {
   Handshake,
   HardHat,
   HeartPulse,
+  Info,
   Landmark,
   Shield,
   Wallet,
 } from 'lucide-react';
 import type { DespesaPorArea } from '@/repositories/despesasRepository';
+import { ehAreaSegurancaGcm } from '@/domain/fontesOficiais';
 import { brlCompacto, inteiro } from '../format';
 
 function normalizar(s: string) {
@@ -44,6 +46,7 @@ export function GradeAreas({
     <div className="fg-bento-areas">
       {areas.map((a) => {
         const percentual = totalBase > 0 ? Math.round((a.total_liquido / totalBase) * 1000) / 10 : 0;
+        const ehGcm = ehAreaSegurancaGcm(a.area);
         return (
           <button
             key={a.area}
@@ -58,7 +61,7 @@ export function GradeAreas({
                 <span className="fg-area-card__icon" aria-hidden>
                   <IconeArea area={a.area} size={20} />
                 </span>
-                <span className="fg-area-card__pct">{percentual.toLocaleString('pt-BR')}% do total</span>
+                <span className="fg-area-card__pct">{percentual.toLocaleString('pt-BR')}%</span>
               </div>
               <h3 className="fg-area-card__title" style={{ marginTop: 8 }}>
                 {a.area}
@@ -75,11 +78,18 @@ export function GradeAreas({
               <p className="fg-area-card__desc" style={{ marginTop: 8 }}>
                 {a.explicacao_pratica}
               </p>
+
+              {ehGcm && (
+                <div className="fg-area-card__note">
+                  <Info size={13} aria-hidden />
+                  <span>A folha salarial centralizada dos guardas é contabilizada na Secretaria de Gestão.</span>
+                </div>
+              )}
             </div>
             <div>
               <div className="fg-area-card__meta">
-                <span>{inteiro(a.qtd_pagamentos)} pagamentos</span>
-                <span>{inteiro(a.qtd_credores)} fornecedores</span>
+                <span>{inteiro(a.qtd_credores)} recebedores</span>
+                <span>{inteiro(a.qtd_pagamentos)} pag.</span>
               </div>
               <div className="fg-area-card__cta">
                 <span>Ver quem recebeu</span>

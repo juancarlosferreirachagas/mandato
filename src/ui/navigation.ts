@@ -68,9 +68,9 @@ export const SECOES: Secao[] = [
   },
   {
     path: 'fontes',
-    label: 'Fontes',
+    label: 'Fontes e Metodologia',
     labelCurto: 'Fontes',
-    descricao: 'De onde vêm os dados e como conferir cada um.',
+    descricao: 'Origens oficiais (.gov.br), atualização das bases e como conferir qualquer dado em 10 segundos.',
     iconeId: 'fontes',
   },
   {

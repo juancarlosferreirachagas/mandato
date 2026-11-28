@@ -5,6 +5,7 @@
  * ============================================================================
  */
 
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -28,6 +29,7 @@ import { LINKS_OFICIAIS, urlConsultaCnpj } from '@/domain/plataforma';
 import { traduzirHistoricoPagamento } from '@/domain/linguagemCidada';
 import { useAsync } from '../hooks/useAsync';
 import { PainelRaioX } from './PainelRaioX';
+import { BotaoReceitaFederal, ReceitaFederalDrawer } from './ReceitaFederalDrawer';
 import { GraficoCredorComparativo } from './GraficosModernos';
 import { Loading } from './common';
 import { brl, brlCompacto, dataBr, formatarCnpj, inteiro, nomeLegivel, nomeOrgaoCurto } from '../format';
@@ -38,6 +40,7 @@ interface RaioXEmpresaSheetProps {
 }
 
 export function RaioXEmpresaSheet({ chave, onFechar }: RaioXEmpresaSheetProps) {
+  const [rfAlvo, setRfAlvo] = useState<{ cnpj: string; nome?: string } | null>(null);
   const { data, loading } = useAsync<{
     credor: CredorIntegral | null;
     pagamentos: PagamentoIntegral[];
@@ -59,6 +62,7 @@ export function RaioXEmpresaSheet({ chave, onFechar }: RaioXEmpresaSheetProps) {
   const linkReceita = urlConsultaCnpj(credor?.cnpj);
 
   return (
+    <>
     <PainelRaioX
       aberto={Boolean(chave)}
       onFechar={onFechar}
@@ -136,9 +140,15 @@ export function RaioXEmpresaSheet({ chave, onFechar }: RaioXEmpresaSheetProps) {
               <strong style={{ color: credor.qtdConexoesDom > 0 ? '#1e5fa8' : undefined }}>
                 {inteiro(credor.qtdConexoesDom)} {credor.qtdConexoesDom === 1 ? 'ato' : 'atos'}
               </strong>
-              <small>{credor.qtdConexoesDom > 0 ? 'Nos 222 PDFs oficiais' : 'Sem citação direta'}</small>
+              <small>{credor.qtdConexoesDom > 0 ? 'Nos PDFs oficiais' : 'Sem citação direta'}</small>
             </div>
           </div>
+
+          {credor.cnpj && (
+            <div className="fg-rf-cta">
+              <BotaoReceitaFederal cnpj={credor.cnpj} nomeEmpresa={credor.credor} onAbrir={setRfAlvo} />
+            </div>
+          )}
 
           {/* Contratos identificados nos empenhos */}
           {credor.contratosRef.length > 0 && (
@@ -257,5 +267,7 @@ export function RaioXEmpresaSheet({ chave, onFechar }: RaioXEmpresaSheetProps) {
         </div>
       )}
     </PainelRaioX>
+    <ReceitaFederalDrawer alvo={rfAlvo} onFechar={() => setRfAlvo(null)} />
+    </>
   );
 }

@@ -1,7 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, X } from 'lucide-react';
+import { ArrowUpRight, Info, X } from 'lucide-react';
 import { despesasRepository, type DespesaPorArea } from '@/repositories/despesasRepository';
+import { ehAreaSegurancaGcm, ehOrgaoPublicoOuFolha, NOTA_METODOLOGICA_GCM } from '@/domain/fontesOficiais';
 import { useAsync } from '../hooks/useAsync';
 import { PLATAFORMA } from '@/domain/plataforma';
 import { brl, brlCompacto, dataBr, formatarCnpj, inteiro, nomeLegivel } from '../format';
@@ -18,8 +19,11 @@ export function AreaDetalheModal({
   mes?: number | null;
   onClose: () => void;
 }) {
+  const [ocultarOrgaosEFolha, setOcultarOrgaosEFolha] = useState(false);
+
+  // Carrega até 60 recebedores para que o toggle "Ocultar órgãos públicos e folha" seja instantâneo (0 ms)
   const { data, loading, error } = useAsync(
-    () => despesasRepository.credoresPorArea(area.area, { ano, mes }, 30),
+    () => despesasRepository.credoresPorArea(area.area, { ano, mes }, 60),
     [area.area, ano, mes]
   );
 
@@ -35,9 +39,24 @@ export function AreaDetalheModal({
     };
   }, [onClose]);
 
+  const { visiveis, ocultosQtd } = useMemo(() => {
+    const base = data ?? [];
+    let qtdPub = 0;
+    for (const c of base) {
+      if (c.orgao_publico ?? ehOrgaoPublicoOuFolha(c.credor, c.cnpj_credor, c.repasse_interno)) {
+        qtdPub++;
+      }
+    }
+    const filtrados = ocultarOrgaosEFolha
+      ? base.filter((c) => !(c.orgao_publico ?? ehOrgaoPublicoOuFolha(c.credor, c.cnpj_credor, c.repasse_interno)))
+      : base;
+    return { visiveis: filtrados.slice(0, 30), ocultosQtd: qtdPub };
+  }, [data, ocultarOrgaosEFolha]);
+
   const porMorador = Math.round(area.total_liquido / PLATAFORMA.populacao);
-  const maxVal = Math.max(...(data?.map((c) => c.total_liquido) ?? [1]), 1);
-  const periodoTxt = ano ? `em ${ano}` : 'em 2025 e 2026';
+  const maxVal = Math.max(...(visiveis.map((c) => c.total_liquido) ?? [1]), 1);
+  const periodoTxt = ano ? `em ${ano}` : 'em 2025–2026';
+  const ehGcm = ehAreaSegurancaGcm(area.area);
 
   return (
     <div
@@ -76,29 +95,64 @@ export function AreaDetalheModal({
           <div>
             <div className="fg-modal__kpi-lbl">Pagamentos</div>
             <div className="fg-modal__kpi-val fg-modal__kpi-val--blue">{inteiro(area.qtd_pagamentos)}</div>
-            <div className="fg-modal__kpi-hint">pagamentos realizados</div>
+            <div className="fg-modal__kpi-hint">liquidados no TCE-SP</div>
           </div>
           <div>
-            <div className="fg-modal__kpi-lbl">Fornecedores</div>
+            <div className="fg-modal__kpi-lbl">Recebedores</div>
             <div className="fg-modal__kpi-val">{inteiro(area.qtd_credores)}</div>
-            <div className="fg-modal__kpi-hint">empresas ou órgãos</div>
+            <div className="fg-modal__kpi-hint">empresas, entidades ou órgãos</div>
           </div>
         </div>
 
         <div className="fg-modal__body">
+          {ehGcm && (
+            <div className="fg-fx-gcm-note" role="note">
+              <Info size={15} aria-hidden />
+              <span>{NOTA_METODOLOGICA_GCM}</span>
+            </div>
+          )}
+
           <div className="fg-modal__list-head">
             <strong>Quem mais recebeu nesta área</strong>
-            <span className="muted small">Top {data?.length ?? 0} maiores recebedores</span>
+            <span className="muted small">
+              {ocultarOrgaosEFolha
+                ? `Top ${visiveis.length} empresas e entidades`
+                : `Top ${visiveis.length} maiores recebedores`}
+            </span>
           </div>
+
+          <label className="fg-fx-toggle">
+            <input
+              type="checkbox"
+              checked={ocultarOrgaosEFolha}
+              onChange={(e) => setOcultarOrgaosEFolha(e.target.checked)}
+            />
+            <span className="fg-fx-toggle__track" aria-hidden>
+              <span className="fg-fx-toggle__thumb" />
+            </span>
+            <span className="fg-fx-toggle__text">
+              Ocultar órgãos públicos e folha (ver apenas empresas e entidades)
+              {ocultosQtd > 0 && (
+                <small style={{ display: 'block' }}>
+                  Oculta Secretarias, Prefeitura, Câmara, IPREM, INSS e Tribunais ({ocultosQtd} no ranking desta área)
+                </small>
+              )}
+            </span>
+          </label>
 
           {loading && <p className="muted">Carregando fornecedores desta área…</p>}
           {error && <p className="alert alert--error">{error.message}</p>}
 
-          {data && (
+          {data && visiveis.length === 0 && !loading && (
+            <p className="muted">Nenhum fornecedor externo encontrado para este recorte.</p>
+          )}
+
+          {data && visiveis.length > 0 && (
             <div className="fg-modal__list">
-              {data.map((c, idx) => {
+              {visiveis.map((c, idx) => {
                 const pctArea = area.total_liquido > 0 ? ((c.total_liquido / area.total_liquido) * 100).toFixed(1) : '0';
                 const largura = Math.max(3, Math.round((c.total_liquido / maxVal) * 100));
+                const ehPub = c.orgao_publico ?? ehOrgaoPublicoOuFolha(c.credor, c.cnpj_credor, c.repasse_interno);
                 return (
                   <Link
                     key={c.chave}
@@ -109,6 +163,11 @@ export function AreaDetalheModal({
                     <div className="fg-modal__item-top">
                       <span className="fg-modal__item-name">
                         {idx + 1}. {nomeLegivel(c.credor)}
+                        {ehPub && (
+                          <span className="fg-tag fg-tag--warn" style={{ marginLeft: 8, fontWeight: 700 }}>
+                            Órgão público / Folha
+                          </span>
+                        )}
                       </span>
                       <span className="fg-modal__item-val">{brlCompacto(c.total_liquido)}</span>
                     </div>
@@ -119,11 +178,11 @@ export function AreaDetalheModal({
 
                     <div className="fg-modal__item-meta">
                       <span>
-                        {c.cnpj_credor ? `CNPJ: ${formatarCnpj(c.cnpj_credor)} · ` : ''}
-                        {inteiro(c.qtd)} pagamentos · {pctArea}% da área · Último: {dataBr(c.ultimo_pagamento)}
+                        {c.cnpj_credor ? `CNPJ ${formatarCnpj(c.cnpj_credor)} · ` : 'Pessoa física (LGPD) · '}
+                        {inteiro(c.qtd)} pag. · {pctArea}% da área · Último {dataBr(c.ultimo_pagamento)}
                       </span>
                       <span className="fg-modal__item-cta">
-                        Ver pagamentos <ArrowUpRight size={13} aria-hidden />
+                        Abrir dossiê <ArrowUpRight size={13} aria-hidden />
                       </span>
                     </div>
                   </Link>

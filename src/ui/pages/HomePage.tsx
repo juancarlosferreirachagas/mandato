@@ -47,6 +47,7 @@ import { ErrorBox } from '../components/common';
 import { BarraHorizontal } from '../components/Graficos';
 import { GraficoAreaMensal, GraficoRoscaAreas } from '../components/GraficosModernos';
 import { AreaDetalheModal } from '../components/AreaDetalheModal';
+import { BotoesVerificacaoDecreto } from '../components/BotoesVerificacaoDecreto';
 import { PainelIndicadoresAuditoria } from '../components/PainelIndicadoresAuditoria';
 import { PainelRaioX } from '../components/PainelRaioX';
 import { RaioXEmpresaSheet } from '../components/RaioXEmpresaSheet';
@@ -88,31 +89,31 @@ const ATALHOS = [
     to: '/despesas',
     Icone: Building2,
     titulo: `Todas as ${inteiro(RESUMO_CONEXOES_OFICIAIS.totalCredoresUnicos)} empresas`,
-    texto: 'Ranking 100% paginado com CNPJ, filtros por mês/modalidade e exportação CSV.',
+    texto: 'Ranking completo com CNPJ, consulta à Receita Federal (sócios e CNAE) e exportação CSV.',
   },
   {
     to: '/despesas?visao=conexoes',
     Icone: Landmark,
     titulo: `${inteiro(RESUMO_CONEXOES_OFICIAIS.totalConexoesDom)} conexões no Diário`,
-    texto: `${inteiro(RESUMO_CONEXOES_OFICIAIS.totalEmpresasConectadasDom)} empresas cruzadas direto nos 222 PDFs do Diário Oficial com os pagamentos.`,
+    texto: `${inteiro(RESUMO_CONEXOES_OFICIAIS.totalEmpresasConectadasDom)} empresas cruzadas nos PDFs do Diário Oficial.`,
   },
   {
     to: '/financas',
     Icone: TrendingUp,
-    titulo: 'De onde vem e para onde vai',
-    texto: 'Gráficos interativos dos impostos que entram e onde o dinheiro é gasto.',
+    titulo: 'Receitas e gastos',
+    texto: 'Impostos arrecadados e gastos por área da cidade.',
   },
   {
     to: '/decretos',
     Icone: ArrowRightLeft,
     titulo: 'Diários, leis e decretos',
-    texto: `${QTD_DIARIOS} diários (Executivo + Legislativo), ${QTD_LEIS_SANCIONADAS} leis e ${QTD_DECRETOS} decretos auditados.`,
+    texto: `${QTD_DIARIOS} diários, ${QTD_LEIS_SANCIONADAS} leis e ${QTD_DECRETOS} decretos com dupla checagem.`,
   },
   {
     to: '/politicos',
     Icone: Users,
     titulo: 'Prefeito e vereadores',
-    texto: 'Perfis dos 36 eleitos, votos do TSE e projetos/leis sancionadas por autor.',
+    texto: 'Perfis dos 36 eleitos, votação no TSE e leis por autor.',
   },
 ] as const;
 
@@ -155,6 +156,20 @@ export function HomePage() {
 
   return (
     <>
+      {/* Faixa discreta de transparência institucional no topo da Home */}
+      <aside className="fg-transp-strip" role="note" aria-label="Origem pública e independente dos dados">
+        <span className="fg-transp-strip__icon">
+          <ShieldCheck size={16} aria-hidden />
+        </span>
+        <p className="fg-transp-strip__text">
+          Plataforma cidadã independente • Dados extraídos 100% de documentos oficiais (DOM, DOL e Portal da
+          Transparência de Guarulhos)
+        </p>
+        <Link to="/fontes" className="fg-transp-strip__link">
+          <span>Ver fontes oficiais →</span>
+        </Link>
+      </aside>
+
       {/* =====================================================================
           CAMADA 1 — PERGUNTA CENTRAL, BUSCA E NÚMEROS-CHAVE
           ===================================================================== */}
@@ -173,8 +188,7 @@ export function HomePage() {
               Para onde vai o dinheiro público de <span>{PLATAFORMA.municipio}</span>?
             </h1>
             <p className="fg-hero__lead">
-              Veja quanto a Prefeitura e a Câmara pagaram, para quem pagaram e quais mudanças foram feitas no orçamento.
-              Tudo com fonte oficial e link para você conferir.
+              Consulte pagamentos, empresas contratadas e mudanças no orçamento com link direto aos documentos oficiais.
             </p>
 
             <form className="fg-search" onSubmit={buscar} role="search">
@@ -511,14 +525,17 @@ export function HomePage() {
         rodape={
           decretoRaioX ? (
             <>
-              <a
-                href={decretoRaioX.urlDiarioOficial}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="fg-btn fg-btn--sm"
-              >
-                <span>Abrir PDF ({decretoRaioX.paginaDiario}) ↗</span>
-              </a>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <a
+                  href={decretoRaioX.urlDiarioOficial}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="fg-btn fg-btn--sm"
+                >
+                  <span>Abrir PDF ({decretoRaioX.paginaDiario}) ↗</span>
+                </a>
+                <BotoesVerificacaoDecreto numeroDecreto={decretoRaioX.numeroDecreto} tamanho="sm" />
+              </div>
               <Link
                 to={`/decretos?decreto=${encodeURIComponent(decretoRaioX.id)}`}
                 className="fg-btn fg-btn--primary fg-btn--sm"

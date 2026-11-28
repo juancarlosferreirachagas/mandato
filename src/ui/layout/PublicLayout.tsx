@@ -168,7 +168,7 @@ export function PublicLayout() {
             </Link>
             <Link to="/fontes" className="fg-live-strip__link">
               <Activity size={12} aria-hidden />
-              <span>Ver fontes</span>
+              <span>Fontes e metodologia</span>
             </Link>
           </div>
         </div>

@@ -35,6 +35,7 @@ import {
 } from '@/services/baseIntegralService';
 import { EXTRATOS_CONTRATOS_DOM_REAIS } from '@/domain/diariosCatalogoReal';
 import { LINKS_OFICIAIS, urlConsultaCnpj } from '@/domain/plataforma';
+import { urlBuscaPncp, urlSancoesCeisCnep } from '@/domain/fontesOficiais';
 import { urlPdfOficialSegura } from '@/domain/seguranca';
 import { traduzirHistoricoPagamento } from '@/domain/linguagemCidada';
 import { useAsync } from '../hooks/useAsync';
@@ -42,6 +43,7 @@ import { ErrorBox, Loading } from '../components/common';
 import { BarraHorizontal } from '../components/Graficos';
 import { GraficoCredorComparativo } from '../components/GraficosModernos';
 import { PaginacaoModerna } from '../components/PaginacaoModerna';
+import { BotaoReceitaFederal, ReceitaFederalDrawer } from '../components/ReceitaFederalDrawer';
 import { brl, brlCompacto, dataBr, formatarCnpj, inteiro, mesNome, nomeLegivel, nomeOrgaoCurto } from '../format';
 
 export function CredorDetalhePage() {
@@ -64,6 +66,7 @@ export function CredorDetalhePage() {
     url: string;
     sha256?: string | null;
   } | null>(null);
+  const [rfAlvo, setRfAlvo] = useState<{ cnpj: string; nome?: string } | null>(null);
 
   useEffect(() => {
     if (!pagamentoSelecionado && !pdfPreview) return;
@@ -246,19 +249,35 @@ export function CredorDetalhePage() {
             ) : (
               <span className="fg-tag">CPF protegido pela LGPD</span>
             )}
-            {linkCnpjReceita && (
-              <a
-                href={linkCnpjReceita}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="fg-chip-link"
-              >
-                <span>Consultar na Receita</span>
-                <ExternalLink size={12} aria-hidden />
-              </a>
+            {credor.cnpj_credor && (
+              <>
+                <BotaoReceitaFederal
+                  cnpj={credor.cnpj_credor}
+                  nomeEmpresa={credor.credor}
+                  onAbrir={setRfAlvo}
+                />
+                <a
+                  href={urlBuscaPncp(credor.cnpj_credor)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="fg-chip-link"
+                >
+                  <span>PNCP</span>
+                  <ExternalLink size={12} aria-hidden />
+                </a>
+                <a
+                  href={urlSancoesCeisCnep(credor.cnpj_credor)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="fg-chip-link"
+                >
+                  <span>CEIS/CNEP</span>
+                  <ExternalLink size={12} aria-hidden />
+                </a>
+              </>
             )}
-            <a href={LINKS_OFICIAIS.tce} target="_blank" rel="noreferrer noopener" className="fg-chip-link">
-              <span>Fonte TCE-SP</span>
+            <a href={LINKS_OFICIAIS.tce} target="_blank" rel="noopener noreferrer" className="fg-chip-link">
+              <span>TCE-SP</span>
               <ExternalLink size={12} aria-hidden />
             </a>
           </div>
@@ -822,6 +841,9 @@ export function CredorDetalhePage() {
           </div>
         </div>
       )}
+
+      {/* Consulta Receita Federal sob demanda (Sócios / QSA, CNAE, PNCP e CEIS/CNEP) */}
+      <ReceitaFederalDrawer alvo={rfAlvo} onFechar={() => setRfAlvo(null)} />
     </div>
   );
 }

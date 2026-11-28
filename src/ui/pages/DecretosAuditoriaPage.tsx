@@ -69,7 +69,12 @@ import { IconeArea } from '../components/AreasOrcamento';
 import { verificarFontesEmTempoReal } from '@/services/auditoriaTempoRealService';
 import { StatusBanco } from '../components/StatusFontes';
 import { PaginacaoModerna } from '../components/PaginacaoModerna';
-import { PainelIndicadoresAuditoria } from '../components/PainelIndicadoresAuditoria';
+import { BotoesVerificacaoDecreto } from '../components/BotoesVerificacaoDecreto';
+import {
+  ListaSaldoLiquidoCedentes,
+  PainelIndicadoresAuditoria,
+  type BalancoSecretariaItem,
+} from '../components/PainelIndicadoresAuditoria';
 import { PainelRaioX } from '../components/PainelRaioX';
 import { exportarCsvPlanilha } from '@/services/baseIntegralService';
 import { RESUMO_CONEXOES_OFICIAIS } from '@/database/resumoConexoesOficiais';
@@ -1354,6 +1359,8 @@ export function DecretosAuditoriaPage() {
                       <span>Ler no PDF</span>
                     </button>
 
+                    <BotoesVerificacaoDecreto numeroDecreto={dec.numeroDecreto} tamanho="md" />
+
                     <button type="button" className="fg-btn" onClick={() => setDecretoSelecionado(dec)}>
                       <FileCheck2 size={15} aria-hidden />
                       <span>Ficha técnica</span>
@@ -1378,10 +1385,28 @@ export function DecretosAuditoriaPage() {
       )}
 
       {/* ====================================================================
-          ABA 3: TODOS OS 708 DECRETOS SUPLEMENTARES (EXTRAÍDOS DOS PDFs)
+          ABA 3: TODOS OS 843 DECRETOS SUPLEMENTARES E REMANEJAMENTOS
           ==================================================================== */}
       {abaAtiva === 'catalogo_decretos' && (
         <section aria-label={`Todos os ${QTD_DECRETOS} decretos suplementares`}>
+          {/* Balanço metodológico recolhível/objetivo: Anulado (Art. 2º) vs Recebido (Art. 1º) = Saldo Líquido */}
+          {Array.isArray((RESUMO_CONEXOES_OFICIAIS as any).indicadoresAuditoria?.balancoSecretarias) && (
+            <details className="fg-card" style={{ marginBottom: 16 }}>
+              <summary style={{ cursor: 'pointer', fontWeight: 800, color: '#162b4d', fontSize: '0.96rem' }}>
+                Áreas que mais tiveram verba anulada/cedida (Art. 2º) × Recebido (Art. 1º) e Saldo Líquido
+              </summary>
+              <div style={{ marginTop: 12 }}>
+                <ListaSaldoLiquidoCedentes
+                  balanco={
+                    (RESUMO_CONEXOES_OFICIAIS as any).indicadoresAuditoria
+                      .balancoSecretarias as BalancoSecretariaItem[]
+                  }
+                  limite={8}
+                />
+              </div>
+            </details>
+          )}
+
           <div className="fg-card" style={{ marginBottom: 16 }}>
             <div className="fg-section__head" style={{ marginBottom: 8 }}>
               <div>
@@ -1588,7 +1613,7 @@ export function DecretosAuditoriaPage() {
                         onClick={() => setDecretoCatalogoRaioX(dec)}
                       >
                         <BookOpen size={13} aria-hidden />
-                        <span>Ver decreto inteiro</span>
+                        <span>Ver decreto</span>
                       </button>
 
                       <button
@@ -1604,8 +1629,14 @@ export function DecretosAuditoriaPage() {
                         }
                       >
                         <Eye size={13} aria-hidden />
-                        <span>PDF</span>
+                        <span>Ler no PDF</span>
                       </button>
+
+                      <BotoesVerificacaoDecreto
+                        numeroDecreto={dec.numeroFmt}
+                        processoSei={dec.processoSei}
+                        tamanho="sm"
+                      />
                     </div>
                   </div>
                 </article>
@@ -2537,6 +2568,17 @@ export function DecretosAuditoriaPage() {
               <div className="fg-flow-mini__row fg-flow-mini__row--in">
                 <span>Para onde foi (Art. 1º):</span>
                 <strong>{decretoCatalogoRaioX.destinoResumo || 'Dotação suplementada no orçamento'}</strong>
+              </div>
+            </div>
+
+            <div className="fg-decree-verify">
+              <span className="fg-decree-verify__lbl">Dupla verificação oficial na Prefeitura (.gov.br)</span>
+              <div className="fg-decree-verify__btns">
+                <BotoesVerificacaoDecreto
+                  numeroDecreto={decretoCatalogoRaioX.numeroFmt}
+                  processoSei={decretoCatalogoRaioX.processoSei}
+                  tamanho="sm"
+                />
               </div>
             </div>
 

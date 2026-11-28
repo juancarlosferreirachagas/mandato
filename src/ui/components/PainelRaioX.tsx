@@ -3,13 +3,14 @@
  * PAINEL DESLIZANTE (SLIDE-OVER NO DESKTOP · BOTTOM SHEET NO MOBILE)
  * Projeto: Fiscaliza Guarulhos (IBGE 3518800)
  * ============================================================================
- * Permite inspecionar qualquer empresa, decreto, lei ou ato oficial SEM SAIR
- * DA TELA nem perder a posição de rolagem, página ou filtros ativos.
- * Sempre contido dentro da viewport (max-height: 92dvh, overscroll: contain).
+ * Renderizado via Portal em `document.body` com pilha LIFO para a tecla Esc e
+ * trava de rolagem por contagem de referência — permite abrir a consulta da
+ * Receita Federal por cima do Raio-X da empresa sem conflito de scroll ou Esc.
  * ============================================================================
  */
 
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 
@@ -23,6 +24,16 @@ interface PainelRaioXProps {
   children: ReactNode;
 }
 
+const pilhaFechamento: Array<() => void> = [];
+let listenerEscRegistrado = false;
+
+function aoPressionarEscGlobal(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || pilhaFechamento.length === 0) return;
+  e.stopPropagation();
+  const topo = pilhaFechamento[pilhaFechamento.length - 1];
+  topo?.();
+}
+
 export function PainelRaioX({
   aberto,
   onFechar,
@@ -34,18 +45,30 @@ export function PainelRaioX({
 }: PainelRaioXProps) {
   useEffect(() => {
     if (!aberto) return;
+
+    pilhaFechamento.push(onFechar);
     document.body.classList.add('fg-lock');
-    const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onFechar();
-    };
-    window.addEventListener('keydown', aoTeclar);
+    if (!listenerEscRegistrado) {
+      window.addEventListener('keydown', aoPressionarEscGlobal);
+      listenerEscRegistrado = true;
+    }
+
     return () => {
-      document.body.classList.remove('fg-lock');
-      window.removeEventListener('keydown', aoTeclar);
+      const idx = pilhaFechamento.lastIndexOf(onFechar);
+      if (idx >= 0) pilhaFechamento.splice(idx, 1);
+      if (pilhaFechamento.length === 0) {
+        document.body.classList.remove('fg-lock');
+        if (listenerEscRegistrado) {
+          window.removeEventListener('keydown', aoPressionarEscGlobal);
+          listenerEscRegistrado = false;
+        }
+      }
     };
   }, [aberto, onFechar]);
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {aberto && (
         <motion.div
@@ -93,6 +116,7 @@ export function PainelRaioX({
           </motion.aside>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }
