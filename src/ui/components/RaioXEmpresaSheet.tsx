@@ -6,7 +6,6 @@
  */
 
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -28,6 +27,7 @@ import {
 import { LINKS_OFICIAIS, urlConsultaCnpj } from '@/domain/plataforma';
 import { traduzirHistoricoPagamento } from '@/domain/linguagemCidada';
 import { useAsync } from '../hooks/useAsync';
+import { useNavegarDePainel } from '../hooks/useVoltarInteligente';
 import { PainelRaioX } from './PainelRaioX';
 import { BotaoReceitaFederal, ReceitaFederalDrawer } from './ReceitaFederalDrawer';
 import { GraficoCredorComparativo } from './GraficosModernos';
@@ -41,6 +41,7 @@ interface RaioXEmpresaSheetProps {
 
 export function RaioXEmpresaSheet({ chave, onFechar }: RaioXEmpresaSheetProps) {
   const [rfAlvo, setRfAlvo] = useState<{ cnpj: string; nome?: string } | null>(null);
+  const navegarDePainel = useNavegarDePainel();
   const { data, loading } = useAsync<{
     credor: CredorIntegral | null;
     pagamentos: PagamentoIntegral[];
@@ -100,21 +101,21 @@ export function RaioXEmpresaSheet({ chave, onFechar }: RaioXEmpresaSheetProps) {
                 <ExternalLink size={12} aria-hidden />
               </a>
             </div>
-            <Link
-              to={`/despesas/credor/${chave}`}
+            <button
+              type="button"
               className="fg-btn fg-btn--primary fg-btn--sm"
-              onClick={onFechar}
+              onClick={() => navegarDePainel(`/despesas/credor/${chave}`, onFechar)}
             >
               <span>Abrir dossiê completo</span>
               <ArrowRight size={13} aria-hidden />
-            </Link>
+            </button>
           </>
         ) : undefined
       }
     >
       {loading || !credor ? (
         <div style={{ padding: '24px 0' }}>
-          <Loading label="Carregando raio-x leve (~120 KB)…" />
+          <Loading label="Carregando dados da empresa…" />
         </div>
       ) : (
         <div style={{ display: 'grid', gap: 16 }}>
@@ -202,7 +203,7 @@ export function RaioXEmpresaSheet({ chave, onFechar }: RaioXEmpresaSheetProps) {
                     <div className="fg-sheet-item__foot">
                       <span className="fg-sha-pill">
                         <ShieldCheck size={12} aria-hidden />
-                        <span>{cx.sha256Pdf ? `SHA-256 ${cx.sha256Pdf.slice(0, 8)}…` : 'Verificado'}</span>
+                        <span>PDF oficial</span>
                       </span>
                       <a
                         href={cx.pdfUrl}
@@ -217,14 +218,14 @@ export function RaioXEmpresaSheet({ chave, onFechar }: RaioXEmpresaSheetProps) {
                   </div>
                 ))}
                 {data.conexoes.length > 4 && (
-                  <Link
-                    to={`/despesas/credor/${chave}?aba=diario`}
-                    className="fg-link"
-                    onClick={onFechar}
-                    style={{ fontSize: '0.82rem' }}
+                  <button
+                    type="button"
+                    className="fg-link-btn"
+                    onClick={() => navegarDePainel(`/despesas/credor/${chave}?aba=diario`, onFechar)}
+                    style={{ fontSize: '0.82rem', justifySelf: 'start' }}
                   >
                     Ver todas as {data.conexoes.length} publicações no Diário →
-                  </Link>
+                  </button>
                 )}
               </div>
             </div>

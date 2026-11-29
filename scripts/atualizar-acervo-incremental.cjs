@@ -35,6 +35,8 @@ const DIARIOS_TS_PATH = path.join(ROOT, 'src', 'domain', 'diariosCatalogoReal.ts
 const CONEXOES_PATH = path.join(ROOT, 'public', 'dados', 'conexoes-empresas-dom.json');
 const CREDORES_PATH = path.join(ROOT, 'public', 'dados', 'credores-completo.json');
 const RESUMO_PATH = path.join(ROOT, 'src', 'database', 'resumoConexoesOficiais.ts');
+const CONTADORES_TS_PATH = path.join(ROOT, 'src', 'database', 'contadoresOficiais.ts');
+const INDICE_LEVE_TS_PATH = path.join(ROOT, 'src', 'database', 'indiceLeisContratosLeve.ts');
 const DIR_PDF_TEMP = MODO_CI
   ? path.join(ROOT, '.tmp-sync-pdfs')
   : path.join(ROOT, 'acervo-diarios', 'executivo');
@@ -625,6 +627,54 @@ async function main() {
         }
         await fsp.writeFile(RESUMO_PATH, `${resTxt.slice(0, idx + marker.length)}${JSON.stringify(obj, null, 2)} as const;\n`, 'utf8');
       }
+    }
+
+    // Atualiza também os índices ultraleves (contadoresOficiais.ts e indiceLeisContratosLeve.ts)
+    if (fs.existsSync(CONTADORES_TS_PATH)) {
+      const cntTxt = await fsp.readFile(CONTADORES_TS_PATH, 'utf8');
+      const mCnt = 'export const CONTADORES_OFICIAIS = ';
+      const idxC = cntTxt.indexOf(mCnt);
+      if (idxC >= 0) {
+        const cntObj = JSON.parse(cntTxt.slice(idxC + mCnt.length).replace(/\s*as const;\s*$/, ''));
+        cntObj.versaoDados = new Date().toISOString().slice(0, 10).replace(/-/g, '') + 'a';
+        cntObj.resumoAcervo = resumoNovo;
+        cntObj.qtdDecretos = decretosAtuais.length;
+        cntObj.qtdDecretosSuplementares = decretosAtuais.filter((d) => (d.modalidade ?? 'SUPLEMENTAR') === 'SUPLEMENTAR').length;
+        cntObj.qtdDecretosRemanejamento = decretosAtuais.filter((d) => d.modalidade === 'REMANEJAMENTO').length;
+        cntObj.somaTotalDecretos = Math.round(decretosAtuais.reduce((s, d) => s + Number(d.valor || 0), 0) * 100) / 100;
+        cntObj.somaDecretos2026 = Math.round(decretosAtuais.filter((d) => d.ano === 2026).reduce((s, d) => s + Number(d.valor || 0), 0) * 100) / 100;
+        cntObj.somaDecretos2025 = Math.round(decretosAtuais.filter((d) => d.ano === 2025).reduce((s, d) => s + Number(d.valor || 0), 0) * 100) / 100;
+        cntObj.qtdDiariosExecutivo = resumoNovo.executivo.qtdEdicoes;
+        cntObj.qtdPdfsExecutivo = resumoNovo.executivo.qtdArquivosPdf;
+        cntObj.qtdDiariosLegislativo = resumoNovo.legislativo.qtdEdicoes;
+        cntObj.qtdLeisSancionadas = leisAtuais.length;
+        cntObj.paginasExecutivoTotal = resumoNovo.executivo.totalPaginas;
+        await fsp.writeFile(
+          CONTADORES_TS_PATH,
+          `${cntTxt.slice(0, idxC + mCnt.length)}${JSON.stringify(cntObj, null, 2)} as const;\n`,
+          'utf8'
+        );
+      }
+    }
+
+    if (novasLeis > 0 && fs.existsSync(INDICE_LEVE_TS_PATH)) {
+      const extratosHook = extrairConstJsonDeTs(tsTxt, 'EXTRATOS_CONTRATOS_DOM_REAIS');
+      const atosLegHook = extrairConstJsonDeTs(tsTxt, 'ATOS_LEGISLATIVOS_RECENTES');
+      const leisLeves = leisAtuais.map((l) => ({
+        numero: l.numero,
+        numeroFmt: l.numeroFmt,
+        dataBr: l.dataBr,
+        dataIso: l.dataIso,
+        codigoDom: l.codigoDom,
+        autoria: l.autoria,
+        ementa: l.ementa,
+        pdfUrl: l.pdfUrl,
+      }));
+      await fsp.writeFile(
+        INDICE_LEVE_TS_PATH,
+        `/**\n * Índice leve de leis, atos legislativos e extratos contratuais para Câmara e Dossiês sem puxar 3,5 MB.\n */\nexport const LEIS_MUNICIPAIS_LEVES = ${JSON.stringify(leisLeves)} as const;\nexport const ATOS_LEGISLATIVOS_LEVES = ${JSON.stringify(atosLegHook.dados)} as const;\nexport const EXTRATOS_CONTRATOS_LEVES = ${JSON.stringify(extratosHook.dados)} as const;\n`,
+        'utf8'
+      );
     }
   }
 

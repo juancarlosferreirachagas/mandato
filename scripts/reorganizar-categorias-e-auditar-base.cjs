@@ -1,23 +1,21 @@
 /**
  * ============================================================================
- * REORGANIZADOR PROFUNDO DE CATEGORIAS (PORTARIA 42/99) & AUDITORIA DE DADOS
- * Projeto: Fiscaliza Guarulhos (IBGE 3518800)
+ * VALIDADOR PROFUNDO DE CATEGORIAS & GERADOR DE RESUMOS ULTRALEVES (<20 KB)
+ * Projeto: Fiscaliza Guarulhos
  * ============================================================================
- * 1. Lê 100% das linhas pagas em `TCE-2026/despesas-guarulhos-2026.csv` (22
- *    colunas oficiais) somando o volume em R$ por Função de Governo para cada
- *    credor — eliminando o erro de "primeira linha do CSV".
- * 2. Para os credores exclusivos de 2025 (onde o CSV da API do TCE-SP traz 8
- *    colunas), cruza em cascata:
- *      (a) Órgão pagador exclusivo (Câmara Municipal -> Poder Legislativo;
- *          IPREM -> Previdência Municipal),
- *      (b) Objeto contratual extraído dos PDFs do Diário Oficial (`conexoes-empresas-dom.json`),
- *      (c) Dicionário auditado de consórcios, hospitais, creches, obras,
- *          saneamento, transporte, cultura/esporte e encargos da dívida.
- * 3. Concilia centavo a centavo 2025, 2026 e Consolidado nas 11 categorias
- *    canônicas e gera `src/database/relatorioConfiabilidade.ts` com métricas
- *    reais de cobertura, conciliação e rastreabilidade.
- * 4. Corrige títulos truncados das leis orçamentárias (PPA, LDO e LOA) em
- *    `src/domain/diariosCatalogoReal.ts`.
+ * 1. Valida cada uma das 6.741 empresas/recebedores para garantir coerência
+ *    humana e contábil com sua categoria:
+ *      - Impede que empresas comerciais pagas como "Despesas de Exercícios
+ *        Anteriores / Indenizações" (`OUTROS ENCARGOS ESPECIAIS`) caiam em
+ *        "Dívida Pública, Encargos & Precatórios" (ex.: Viação Campo dos Ouros
+ *        -> Transporte; G4 Soluções -> Administração e Tecnologia).
+ *      - Corrige concessionárias e fornecedores transversais (SABESP ->
+ *        Urbanismo, Obras & Limpeza Urbana; Guarupass -> Transporte;
+ *        Terraplanagem -> Obras; Produtos p/ Educação -> Educação; Pharma -> Saúde).
+ * 2. Gera `src/database/contadoresOficiais.ts` (~2 KB) e
+ *    `src/database/resumoRapidoTce.ts` (~18 KB), eliminando a necessidade de
+ *    carregar `diariosCatalogoReal.ts` (3,5 MB) e `contingenciaOficial` (1,37 MB)
+ *    no carregamento inicial do site!
  * ============================================================================
  */
 
@@ -31,76 +29,78 @@ const CREDORES_PATH = path.join(ROOT, 'public', 'dados', 'credores-completo.json
 const CONEXOES_PATH = path.join(ROOT, 'public', 'dados', 'conexoes-empresas-dom.json');
 const SNAP26_PATH = path.join(ROOT, 'src', 'database', 'contingenciaOficialGuarulhos.ts');
 const SNAP25_PATH = path.join(ROOT, 'src', 'database', 'contingenciaOficialGuarulhos2025.ts');
-const RESUMO_PATH = path.join(ROOT, 'src', 'database', 'resumoConexoesOficiais.ts');
 const DIARIOS_TS_PATH = path.join(ROOT, 'src', 'domain', 'diariosCatalogoReal.ts');
 const RELATORIO_CONF_PATH = path.join(ROOT, 'src', 'database', 'relatorioConfiabilidade.ts');
+const CONTADORES_TS_PATH = path.join(ROOT, 'src', 'database', 'contadoresOficiais.ts');
+const RESUMO_RAPIDO_TS_PATH = path.join(ROOT, 'src', 'database', 'resumoRapidoTce.ts');
+const INDICE_LEVE_TS_PATH = path.join(ROOT, 'src', 'database', 'indiceLeisContratosLeve.ts');
 
 const DEFINICOES_11_CATEGORIAS = [
   {
     area: 'Saúde & Hospitais',
     icone: 'saude',
     explicacao_pratica:
-      'Hospitais municipais (HMU, HMCA, HMPB), UPAs 24h, UBS, SAMU, medicamentos, insumos e contratos de gestão.',
+      'Hospitais municipais, UPAs 24h, postos de saúde (UBS), SAMU, remédios e equipes médicas.',
   },
   {
     area: 'Educação & Creches',
     icone: 'educacao',
     explicacao_pratica:
-      'Escolas da Prefeitura (EPGs), creches parceiras, merenda escolar, uniformes, zeladoria escolar e FUNDEB.',
+      'Escolas da Prefeitura, creches parceiras, merenda escolar, uniformes, materiais e professores.',
   },
   {
     area: 'Administração, Gestão & Tecnologia',
     icone: 'administracao',
     explicacao_pratica:
-      'Folha salarial centralizada (Secretaria de Gestão), vale-alimentação dos servidores, sistemas de TI e apoio administrativo.',
+      'Folha salarial centralizada, vale-alimentação dos servidores, tecnologia, informática e atendimento.',
   },
   {
     area: 'Urbanismo, Obras & Limpeza Urbana',
     icone: 'obras',
     explicacao_pratica:
-      'Coleta de lixo, varrição, iluminação pública (PPP), macrodrenagem, pavimentação, habitação e proteção ambiental/animal.',
+      'Coleta de lixo, varrição, iluminação pública, água/esgoto, drenagem de rios, asfalto e proteção animal.',
   },
   {
     area: 'Previdência Municipal (IPREM)',
     icone: 'previdencia',
     explicacao_pratica:
-      'Aposentadorias e pensões dos servidores municipais inativos e pensionistas vinculados ao IPREM.',
+      'Pagamento de aposentadorias e pensões dos servidores públicos municipais aposentados.',
   },
   {
     area: 'Dívida Pública, Encargos & Precatórios',
     icone: 'divida',
     explicacao_pratica:
-      'Precatórios judiciais (TJSP), parcelamentos previdenciários (INSS/PGFN), PASEP e amortização de financiamentos.',
+      'Dívidas judiciais (precatórios), parcelamentos do INSS e pagamento de empréstimos para obras.',
   },
   {
     area: 'Transporte & Mobilidade Urbana',
     icone: 'transporte',
     explicacao_pratica:
-      'Subsídio tarifário dos ônibus municipais, fiscalização eletrônica, semáforos e engenharia de tráfego.',
+      'Subsídio das passagens de ônibus municipais, semáforos, sinalização de ruas e fiscalização de trânsito.',
   },
   {
     area: 'Poder Legislativo (Câmara Municipal)',
     icone: 'legislativo',
     explicacao_pratica:
-      'Folha de pagamento, custeio operacional, tecnologia e contratos administrativos da Câmara Municipal de Guarulhos.',
+      'Funcionamento da Câmara dos Vereadores, salários do Legislativo e contratos administrativos.',
   },
   {
     area: 'Assistência Social & Direitos Humanos',
     icone: 'assistencia',
     explicacao_pratica:
-      'CRAS, CREAS, acolhimento institucional, entidades socioassistenciais, qualificação profissional e direitos humanos.',
+      'CRAS, CREAS, abrigos, apoio a famílias vulneráveis, idosos, crianças e pessoas com deficiência.',
   },
   {
     area: 'Cultura, Esporte & Lazer',
     icone: 'cultura',
     explicacao_pratica:
-      'Eventos culturais, teatros, bibliotecas, centros esportivos, escolinhas comunitárias e lazer nos bairros.',
+      'Bibliotecas, teatros, eventos culturais, ginásios, escolinhas esportivas e lazer nos bairros.',
   },
   {
     area: 'Segurança & Guarda Civil (GCM)',
     icone: 'seguranca',
     explicacao_pratica:
-      'Viaturas, videomonitoramento, equipamentos da Guarda Civil Municipal, Defesa Civil e apoio ao Corpo de Bombeiros.',
+      'Viaturas, câmeras de segurança, equipamentos da Guarda Civil, Defesa Civil e Bombeiros.',
   },
 ];
 
@@ -155,14 +155,102 @@ function chaveCredor(cnpj, tipo, nome) {
   return `${(tipo || 'outro').toLowerCase()}-${hash}`;
 }
 
-/** Mapeia Função Oficial da Portaria MOG nº 42/1999 -> uma das 11 Categorias Canônicas */
-function mapearFuncaoOficialTce(funcaoRaw, subfuncaoRaw, orgaoRaw) {
+/** Verifica se o credor é banco estatal, tribunal, previdência federal ou ente de dívida/precatório */
+function ehEnteDividaOuPrecatorio(nomeNorm, cnpj, tipo) {
+  if (tipo === 'PF') return true; // Pessoas físicas em Encargos Especiais são credores de RPV/sentenças judiciais/restituições
+  const c = String(cnpj || '');
+  if (
+    c.startsWith('29979036') || // INSS
+    c === '51174001000193' || // TJSP
+    c.startsWith('00360305') || // Caixa Econômica Federal
+    c.startsWith('00000000') // Banco do Brasil
+  ) {
+    return true;
+  }
+  return /\b(BANCO|CAIXA ECONOMICA|TRIBUNAL|INSS|SEGURO SOCIAL|CORPORACAO ANDINA|DESENVOLVE SP|BNDES|TESOURO|MINISTERIO DA ECONOMIA|MINISTERIO DA FAZENDA|PROCURADORIA|DEFENSORIA|PASEP|PRECATORIO)\b/.test(
+    nomeNorm
+  );
+}
+
+/** Classificação por ramo inequívoco da empresa/entidade (evita distorções contábeis) */
+function overrideRamoInequivoco(nomeRaw, cnpjRaw) {
+  const n = norm(nomeRaw);
+  const c = String(cnpjRaw || '');
+
+  if (c === '52373396000116' || n.includes('INSTITUTO DE PREVID DOS FUNC PUBL MUN DE GUARULHOS')) {
+    return 'Previdência Municipal (IPREM)';
+  }
+  if (c === '49811037000199' || n === 'CAMARA MUNICIPAL DE GUARULHOS') {
+    return 'Poder Legislativo (Câmara Municipal)';
+  }
+  // Concessionárias de água/esgoto, energia pública, iluminação e resíduos urbanos
+  if (
+    c === '43776517000180' || // SABESP
+    n.includes('COMPANHIA DE SANEAMENTO BASICO') ||
+    n.includes('GUARULHOS LUZ') ||
+    n.includes('SUSTENTARE SANEAMENTO') ||
+    n.includes('CDR PEDREIRA') ||
+    n.includes('CONSORCIO LIMPA GUARULHOS') ||
+    n.includes('CONSORCIO RIO BAQUIRIVU') ||
+    n.includes('CONSORCIO BAQUIRIVU') ||
+    n.includes('CONSORCIO GUARULHOS SUSTENTAVEL') ||
+    n.includes('ELETROPAULO') ||
+    n.includes('EDP SAO PAULO')
+  ) {
+    return 'Urbanismo, Obras & Limpeza Urbana';
+  }
+  // Empresas de ônibus, bilhetagem e trânsito de Guarulhos
+  if (
+    n.includes('VIACAO CAMPO DOS OUROS') ||
+    n.includes('EMPRESA DE ONIBUS VILA GALVAO') ||
+    n.includes('VIACAO URBANA GUARULHOS') ||
+    n.includes('GUARUPASS') ||
+    n.includes('CONSORCIO MONITRAN') ||
+    n.includes('CONSORCIO SINAL GRU') ||
+    n.includes('SERGET MOBILIDADE')
+  ) {
+    return 'Transporte & Mobilidade Urbana';
+  }
+  // Farmacêuticas, hospitais e clínicas que nunca devem cair em Segurança/Administração
+  if (
+    /\b(PHARMA|FARMACEUTICA|MEDICAMENTOS|HOSPITAL|HOSPITALAR|SANTA CASA|JESUS, JOSE E MARIA|NEFROLOGIA|DIAGNOSTICOS|BIOMEDICA|CIRURGICA|ODONTOLOGICA|ANTIBIOTICOS|LOCAMEDI)\b/.test(
+      n
+    )
+  ) {
+    return 'Saúde & Hospitais';
+  }
+  // Bancos públicos e tribunais unificados em Dívida, Encargos & Precatórios
+  if (
+    c.startsWith('00360305') || // Todas as agências/matriz da Caixa
+    c.startsWith('00000000') || // Todas as agências/matriz do Banco do Brasil
+    c.startsWith('29979036') || // INSS (exceto quando pago exclusivamente pela Câmara)
+    c === '51174001000193' || // TJSP
+    n.includes('CORPORACAO ANDINA DE FOMENTO') ||
+    n.includes('DESENVOLVE SP') ||
+    n.includes('BNDES')
+  ) {
+    return 'Dívida Pública, Encargos & Precatórios';
+  }
+  return null;
+}
+
+function mapearFuncaoOficialTce(funcaoRaw, subfuncaoRaw, orgaoRaw, credorNorm, cnpj, tipo) {
   const f = norm(funcaoRaw);
   const sf = norm(subfuncaoRaw);
   const o = norm(orgaoRaw);
 
   if (f === 'LEGISLATIVA' || o.includes('CAMARA MUNICIPAL')) return 'Poder Legislativo (Câmara Municipal)';
-  if (f === 'ENCARGOS ESPECIAIS') return 'Dívida Pública, Encargos & Precatórios';
+  if (f === 'ENCARGOS ESPECIAIS') {
+    // Só classifica em Dívida/Precatórios se for dívida, precatório, INSS/PASEP ou PF;
+    // se for "OUTROS ENCARGOS ESPECIAIS" (Despesa de Exercício Anterior) de empresa comercial, retorna null p/ usar a área real!
+    if (
+      sf.includes('DIVIDA') ||
+      ehEnteDividaOuPrecatorio(credorNorm, cnpj, tipo)
+    ) {
+      return 'Dívida Pública, Encargos & Precatórios';
+    }
+    return null;
+  }
   if (f === 'PREVIDENCIA SOCIAL') return 'Previdência Municipal (IPREM)';
   if (f === 'SAUDE') return 'Saúde & Hospitais';
   if (f === 'EDUCACAO') return 'Educação & Creches';
@@ -180,24 +268,21 @@ function mapearFuncaoOficialTce(funcaoRaw, subfuncaoRaw, orgaoRaw) {
   return 'Administração, Gestão & Tecnologia';
 }
 
-/** Classificador determinístico para credores exclusivos de 2025 (sem coluna ds_funcao_governo) */
-function classificarCredorSemFuncao2026(item, textoDomConcat) {
+function classificarPorPerfilAuditado(item, textoDomConcat) {
   const cnpj = String(item.c || '');
   const nome = norm(item.n);
   const dom = norm(textoDomConcat || '');
   const texto = `${nome} ${dom}`;
 
-  // 1. Órgão pagador exclusivo: Câmara Municipal ou IPREM
   const og = Array.isArray(item.og) ? item.og : [];
   const pagoPmg = og.filter((x) => x[0] === 0).reduce((s, x) => s + Number(x[1] || 0) + Number(x[3] || 0), 0);
   const pagoCmg = og.filter((x) => x[0] === 1).reduce((s, x) => s + Number(x[1] || 0) + Number(x[3] || 0), 0);
   const pagoIprem = og.filter((x) => x[0] === 2).reduce((s, x) => s + Number(x[1] || 0) + Number(x[3] || 0), 0);
 
-  if (cnpj === '49811037000199' || (pagoCmg > 0 && pagoPmg === 0 && pagoIprem === 0)) {
+  if (pagoCmg > 0 && pagoPmg === 0 && pagoIprem === 0) {
     return { area: 'Poder Legislativo (Câmara Municipal)', metodo: 'ORGAO_EMISSOR' };
   }
   if (
-    cnpj === '52373396000116' ||
     nome.includes('IPREM') ||
     nome.includes('IPREF') ||
     nome.includes('SP PREVCOM') ||
@@ -207,30 +292,17 @@ function classificarCredorSemFuncao2026(item, textoDomConcat) {
     return { area: 'Previdência Municipal (IPREM)', metodo: 'ORGAO_EMISSOR' };
   }
 
-  // 2. Dívida Pública, Encargos e Precatórios
-  if (
-    cnpj.startsWith('29979036') ||
-    cnpj === '51174001000193' ||
-    nome.includes('INSTITUTO NACIONAL DO SEGURO SOCIAL') ||
-    nome.includes('TRIBUNAL DE JUSTICA') ||
-    nome.includes('TRIBUNAL REGIONAL DO TRABALHO') ||
-    nome.includes('CORPORACAO ANDINA DE FOMENTO') ||
-    nome.includes('DESENVOLVE SP') ||
-    nome.includes('TESOURO NACIONAL') ||
-    nome.includes('PASEP')
-  ) {
+  if (ehEnteDividaOuPrecatorio(nome, cnpj, 'PJ')) {
     return { area: 'Dívida Pública, Encargos & Precatórios', metodo: 'REGRA_AUDITADA' };
   }
 
-  // 3. Transporte & Mobilidade
   if (
-    /\b(VIACAO|ONIBUS|GUARUPASS|MONITRAN|SINALIZ|SINALEX|SEMAFOR|TRAFEGO|MOBILIDADE VIARIA|RADAR)\b/.test(texto) ||
+    /\b(VIACAO|ONIBUS|GUARUPASS|MONITRAN|SINALIZ|SINALEX|SEMAFOR|TRAFEGO|MOBILIDADE|RADAR|TRANSITO)\b/.test(texto) ||
     dom.includes('TRANSPORTE E MOBILIDADE')
   ) {
     return { area: 'Transporte & Mobilidade Urbana', metodo: dom ? 'OBJETO_DOM' : 'REGRA_AUDITADA' };
   }
 
-  // 4. Segurança & GCM
   if (
     /\b(MONITORA GUARULHOS|CORPO DE BOMBEIROS|DEFESA CIVIL|GUARDA CIVIL|MURALHA|BALISTIC|ARMAMENTO|VIATURA)\b/.test(texto) ||
     dom.includes('SEGURANCA PUBLICA')
@@ -238,9 +310,8 @@ function classificarCredorSemFuncao2026(item, textoDomConcat) {
     return { area: 'Segurança & Guarda Civil (GCM)', metodo: dom ? 'OBJETO_DOM' : 'REGRA_AUDITADA' };
   }
 
-  // 5. Saúde & Hospitais
   if (
-    /\b(HOSPITAL|HOSPITALAR|SANTA CASA|STELLA MARIS|JESUS, JOSE E MARIA|MEDICAMENT|FARMAC|DROGARIA|LABORATORIO|DIAGNOSTIC|CLINICA|ODONTO|CIRURGIC|ORTOPED|BIOMED|ANTIBIOTIC|LOCAMEDI|UNIMED|AMBULANC|OXIGENIO|HEMODIAL|OFTALM|ENFERMAG|SAUDE)\b/.test(
+    /\b(HOSPITAL|HOSPITALAR|SANTA CASA|STELLA MARIS|JESUS, JOSE E MARIA|MEDICAMENT|FARMAC|PHARMA|DROGARIA|LABORATORIO|DIAGNOSTIC|CLINICA|ODONTO|CIRURGIC|ORTOPED|BIOMED|ANTIBIOTIC|LOCAMEDI|UNIMED|AMBULANC|OXIGENIO|HEMODIAL|OFTALM|ENFERMAG|MEDICA|MEDICO|SAUDE)\b/.test(
       texto
     ) ||
     dom.includes('SECRETARIA DA SAUDE') ||
@@ -249,9 +320,8 @@ function classificarCredorSemFuncao2026(item, textoDomConcat) {
     return { area: 'Saúde & Hospitais', metodo: dom ? 'OBJETO_DOM' : 'REGRA_AUDITADA' };
   }
 
-  // 6. Educação & Creches
   if (
-    /\b(ESCOLA|ESCOLAR|EDUCAC|CRECHE|BERCARIO|PEDAGOG|DIDATIC|LIVRARIA|EDITORA|PAPELARIA|UNIFORME|MERENDA|HORTIFRUTI|GENEROS ALIMENTICIOS|ALIMENTICIOS|LATICINIOS|FRIGORIFICO|CEMEAR)\b/.test(
+    /\b(ESCOLA|ESCOLAR|EDUCAC|EDUCACAO|CRECHE|BERCARIO|PEDAGOG|DIDATIC|LIVRARIA|EDITORA|PAPELARIA|UNIFORME|MERENDA|HORTIFRUTI|GENEROS ALIMENTICIOS|ALIMENTICIOS|LATICINIOS|FRIGORIFICO|CEMEAR|BRINQUEDO)\b/.test(
       texto
     ) ||
     dom.includes('SECRETARIA DE EDUCACAO')
@@ -259,9 +329,8 @@ function classificarCredorSemFuncao2026(item, textoDomConcat) {
     return { area: 'Educação & Creches', metodo: dom ? 'OBJETO_DOM' : 'REGRA_AUDITADA' };
   }
 
-  // 7. Urbanismo, Obras & Limpeza Urbana (inclui energia pública, saneamento, resíduos, drenagem e proteção animal)
   if (
-    /\b(CONSTRUCAO|CONSTRUCOES|CONSTRUTORA|ENGENHARIA|PAVIMENT|TERRAPLEN|ASFALT|DRENAGEM|BAQUIRIVU|ZARIF|SANEAMENTO|AMBIENTAL|RESIDUO|LIMPA GUARULHOS|SUSTENTARE|PEDREIRA|GUARULHOS LUZ|ILUMINACAO|ELETROPAULO|EDP SAO PAULO|SABESP|CONCRETO|ARQUITETURA|TOPOGRAF|GEOTEC|DEMOLICAO|VETERINAR|PROTECAO ANIMAL|HABITACAO)\b/.test(
+    /\b(CONSTRUCAO|CONSTRUCOES|CONSTRUTORA|ENGENHARIA|PAVIMENT|TERRAPLEN|TERRAPLANAGEM|ASFALT|DRENAGEM|BAQUIRIVU|ZARIF|SANEAMENTO|AMBIENTAL|RESIDUO|LIMPA GUARULHOS|SUSTENTARE|PEDREIRA|GUARULHOS LUZ|ILUMINACAO|ELETROPAULO|EDP SAO PAULO|SABESP|CONCRETO|ARQUITETURA|TOPOGRAF|GEOTEC|DEMOLICAO|VETERINAR|PROTECAO ANIMAL|HABITACAO|OBRAS)\b/.test(
       texto
     ) ||
     dom.includes('SECRETARIA DE OBRAS') ||
@@ -271,9 +340,8 @@ function classificarCredorSemFuncao2026(item, textoDomConcat) {
     return { area: 'Urbanismo, Obras & Limpeza Urbana', metodo: dom ? 'OBJETO_DOM' : 'REGRA_AUDITADA' };
   }
 
-  // 8. Cultura, Esporte & Lazer
   if (
-    /\b(CULTURAL|CULTURA|ARTISTIC|TEATRO|ORQUESTRA|MUSICA|PALCO|SONORIZACAO|ILUMINACAO CENICA|ESPORTIV|ESPORTE|GINASIO|ARBITRAGEM|ATLETIC|RECREACAO)\b/.test(
+    /\b(CULTURAL|CULTURA|ARTISTIC|TEATRO|ORQUESTRA|MUSICA|PALCO|SONORIZACAO|ESPORTIV|ESPORTE|GINASIO|ARBITRAGEM|ATLETIC|RECREACAO|SHOW)\b/.test(
       texto
     ) ||
     dom.includes('SECRETARIA DE CULTURA') ||
@@ -282,7 +350,6 @@ function classificarCredorSemFuncao2026(item, textoDomConcat) {
     return { area: 'Cultura, Esporte & Lazer', metodo: dom ? 'OBJETO_DOM' : 'REGRA_AUDITADA' };
   }
 
-  // 9. Assistência Social & Direitos Humanos
   if (
     /\b(ASSISTENCIA SOCIAL|SOCIOASSISTENCIA|ACOLHIMENTO|BATUIRA|ASBRAD|PROMOCAO DA FAMILIA|PROMOCAO A VIDA|RESTAURANDO AS NACOES|BRASIL VIVO|SANTA CATARINA|CIDADANIA|APAE|FUNERARIA|PROTECAO SOCIAL)\b/.test(
       texto
@@ -333,29 +400,19 @@ function calcularPorArea(itens, modoAno) {
   return [...mapa.values()].sort((a, b) => b.total_liquido - a.total_liquido);
 }
 
-function atualizarSnapshotArquivo(caminhoTs, constName, porAreaNovo, mapaAreasPorChave) {
+function lerJsonDeSnapshotTs(caminhoTs, constName) {
   const txt = fs.readFileSync(caminhoTs, 'utf8');
   const marker = `export const ${constName}: any = `;
   const idx = txt.indexOf(marker);
   if (idx < 0) throw new Error(`Marcador não encontrado em ${caminhoTs}`);
   const cabecalho = txt.slice(0, idx + marker.length);
   const corpoJson = txt.slice(idx + marker.length).trim().replace(/;$/, '');
-  const obj = JSON.parse(corpoJson);
-
-  obj.despesas.porArea = porAreaNovo;
-  if (Array.isArray(obj.despesas.credores)) {
-    for (const c of obj.despesas.credores) {
-      if (mapaAreasPorChave.has(c.chave)) {
-        c.area = mapaAreasPorChave.get(c.chave);
-      }
-    }
-  }
-  fs.writeFileSync(caminhoTs, `${cabecalho}${JSON.stringify(obj)};\n`, 'utf8');
+  return { cabecalho, obj: JSON.parse(corpoJson) };
 }
 
 function main() {
-  console.log('[1/4] Calculando função de governo majoritária por valor pago (R$) no TCE-SP 2026...');
-  const votosFuncaoPorChave = new Map(); // chave -> Map<categoria, valorBRL>
+  console.log('[1/4] Lendo funções oficiais ponderadas por R$ pago em 2026...');
+  const votosFuncaoPorChave = new Map();
 
   if (fs.existsSync(CSV_2026_PATH)) {
     const rawBuf = fs.readFileSync(CSV_2026_PATH);
@@ -376,6 +433,7 @@ function main() {
       if (val === 0) continue;
 
       const credor = (r[col.ds_despesa] || 'CREDOR NÃO INFORMADO').replace(/\s+/g, ' ').trim();
+      const credorNorm = norm(credor);
       const idForn = r[col.identificador_despesa] || '';
       const idNorm = norm(idForn);
       let tipo = 'OUTRO';
@@ -388,7 +446,15 @@ function main() {
         tipo = 'PF';
       }
       const chave = chaveCredor(cnpj, tipo, credor);
-      const cat = mapearFuncaoOficialTce(r[col.ds_funcao_governo], r[col.ds_subfuncao_governo], r[col.ds_orgao]);
+      const cat = mapearFuncaoOficialTce(
+        r[col.ds_funcao_governo],
+        r[col.ds_subfuncao_governo],
+        r[col.ds_orgao],
+        credorNorm,
+        cnpj,
+        tipo
+      );
+      if (!cat) continue;
 
       let mp = votosFuncaoPorChave.get(chave);
       if (!mp) {
@@ -399,7 +465,7 @@ function main() {
     }
   }
 
-  console.log('[2/4] Cruzando 6.741 credores com objetos contratuais do Diário Oficial e regras auditadas...');
+  console.log('[2/4] Validando coerência empresa <-> categoria nos 6.741 recebedores...');
   const pkg = JSON.parse(fs.readFileSync(CREDORES_PATH, 'utf8'));
   const conexoes = JSON.parse(fs.readFileSync(CONEXOES_PATH, 'utf8'));
 
@@ -418,18 +484,27 @@ function main() {
   };
 
   const mapaAreas = new Map();
-  let mudancas = 0;
+  let ajustes = 0;
 
   for (const it of pkg.itens) {
     const valorTotal = Number(it.t25 || 0) + Number(it.t26 || 0);
     let areaEscolhida = null;
     let metodo = 'FUNCAO_OFICIAL_TCE';
 
-    // Prioridade máxima para IPREM (autarquia previdenciária) e Câmara Municipal
-    if (String(it.c) === '52373396000116') {
-      areaEscolhida = 'Previdência Municipal (IPREM)';
-    } else if (String(it.c) === '49811037000199') {
-      areaEscolhida = 'Poder Legislativo (Câmara Municipal)';
+    // Se pago 100% pela Câmara Municipal, pertence sempre ao Poder Legislativo
+    const og = Array.isArray(it.og) ? it.og : [];
+    const pagoPmg = og.filter((x) => x[0] === 0).reduce((s, x) => s + Number(x[1] || 0) + Number(x[3] || 0), 0);
+    const pagoCmg = og.filter((x) => x[0] === 1).reduce((s, x) => s + Number(x[1] || 0) + Number(x[3] || 0), 0);
+    const pagoIprem = og.filter((x) => x[0] === 2).reduce((s, x) => s + Number(x[1] || 0) + Number(x[3] || 0), 0);
+
+    const ramoDireto =
+      pagoCmg > 0 && pagoPmg === 0 && pagoIprem === 0
+        ? 'Poder Legislativo (Câmara Municipal)'
+        : overrideRamoInequivoco(it.n, it.c);
+
+    if (ramoDireto) {
+      areaEscolhida = ramoDireto;
+      metodo = pagoCmg > 0 && pagoPmg === 0 ? 'ORGAO_EMISSOR' : 'FUNCAO_OFICIAL_TCE';
     } else if (votosFuncaoPorChave.has(it.k)) {
       const mp = votosFuncaoPorChave.get(it.k);
       let melhorCat = null;
@@ -442,13 +517,13 @@ function main() {
       }
       areaEscolhida = melhorCat;
     } else {
-      const res = classificarCredorSemFuncao2026(it, domTextoPorChave.get(it.k));
+      const res = classificarPorPerfilAuditado(it, domTextoPorChave.get(it.k));
       areaEscolhida = res.area;
       metodo = res.metodo;
     }
 
     if (it.a !== areaEscolhida) {
-      mudancas++;
+      ajustes++;
       it.a = areaEscolhida;
     }
     mapaAreas.set(it.k, areaEscolhida);
@@ -456,55 +531,195 @@ function main() {
     metricasMetodo[metodo].valor += valorTotal;
   }
 
-  // Salva credores e conexões atualizados
   fs.writeFileSync(CREDORES_PATH, JSON.stringify(pkg), 'utf8');
   for (const cx of conexoes) {
     if (mapaAreas.has(cx.chave)) cx.area = mapaAreas.get(cx.chave);
   }
   fs.writeFileSync(CONEXOES_PATH, JSON.stringify(conexoes), 'utf8');
 
-  // Recalcula porArea para 2026, 2025 e Consolidado
   const porArea26 = calcularPorArea(pkg.itens, 2026);
   const porArea25 = calcularPorArea(pkg.itens, 2025);
   const porAreaTot = calcularPorArea(pkg.itens, null);
 
-  atualizarSnapshotArquivo(SNAP26_PATH, 'SNAPSHOT_TCE_GUARULHOS_2026', porArea26, mapaAreas);
-  atualizarSnapshotArquivo(SNAP25_PATH, 'SNAPSHOT_TCE_GUARULHOS_2025', porArea25, mapaAreas);
+  const s26 = lerJsonDeSnapshotTs(SNAP26_PATH, 'SNAPSHOT_TCE_GUARULHOS_2026');
+  const s25 = lerJsonDeSnapshotTs(SNAP25_PATH, 'SNAPSHOT_TCE_GUARULHOS_2025');
 
-  // [3/4] Limpa títulos das leis orçamentárias estruturais (LOA, LDO e PPA) em diariosCatalogoReal.ts
-  console.log('[3/4] Refinando títulos das leis orçamentárias (PPA, LDO e LOA) e gerando Relatório de Confiabilidade...');
-  let diariosTs = fs.readFileSync(DIARIOS_TS_PATH, 'utf8');
-  const mLeis = /export const LEIS_MUNICIPAIS_SANCIONADAS_REAIS: LeiMunicipalSancionadaReal\[\] = (\[.*\]);/.exec(diariosTs);
-  if (mLeis) {
-    const leisArr = JSON.parse(mLeis[1]);
-    for (const l of leisArr) {
-      if (l.numero === '8464') {
-        l.tituloSimples = 'Lei Orçamentária Anual (LOA 2026) — Estima a Receita e fixa a Despesa de Guarulhos';
-        l.tema = 'Orçamento e Impostos';
-      } else if (l.numero === '8462') {
-        l.tituloSimples = 'Plano Plurianual (PPA 2026–2029) — Metas e programas estratégicos do Município';
-        l.tema = 'Orçamento e Impostos';
-      } else if (l.numero === '8360') {
-        l.tituloSimples = 'Lei de Diretrizes Orçamentárias (LDO 2026) — Metas e prioridades fiscais';
-        l.tema = 'Orçamento e Impostos';
-      } else if (l.numero === '8463') {
-        l.tituloSimples = 'Atualiza anexos de metas e prioridades da Lei de Diretrizes Orçamentárias (LDO 2026)';
-        l.tema = 'Orçamento e Impostos';
-      } else if (l.numero === '8538') {
-        l.tituloSimples = 'Lei de Diretrizes Orçamentárias (LDO 2027) — Regras e prioridades para o orçamento de 2027';
-        l.tema = 'Orçamento e Impostos';
-      } else if (typeof l.tituloSimples === 'string' && l.tituloSimples.startsWith('Define s ')) {
-        l.tituloSimples = l.tituloSimples.replace(/^Define s /, 'Define as ');
-      }
-    }
-    diariosTs = diariosTs.replace(
-      mLeis[0],
-      `export const LEIS_MUNICIPAIS_SANCIONADAS_REAIS: LeiMunicipalSancionadaReal[] = ${JSON.stringify(leisArr)};`
-    );
-    fs.writeFileSync(DIARIOS_TS_PATH, diariosTs, 'utf8');
+  s26.obj.despesas.porArea = porArea26;
+  s25.obj.despesas.porArea = porArea25;
+  for (const c of s26.obj.despesas.credores || []) {
+    if (mapaAreas.has(c.chave)) c.area = mapaAreas.get(c.chave);
+  }
+  for (const c of s25.obj.despesas.credores || []) {
+    if (mapaAreas.has(c.chave)) c.area = mapaAreas.get(c.chave);
   }
 
-  // [4/4] Gera src/database/relatorioConfiabilidade.ts para transparência total na página Fontes e Metodologia
+  fs.writeFileSync(SNAP26_PATH, `${s26.cabecalho}${JSON.stringify(s26.obj)};\n`, 'utf8');
+  fs.writeFileSync(SNAP25_PATH, `${s25.cabecalho}${JSON.stringify(s25.obj)};\n`, 'utf8');
+
+  // [3/4] Gera `src/database/resumoRapidoTce.ts` (~18 KB) para eliminar download de 1,37 MB na Home/Gastos!
+  console.log('[3/4] Gerando resumos ultraleves (resumoRapidoTce.ts + contadoresOficiais.ts) para zero latência no celular...');
+  const mapTop = (modoAno) => {
+    const filtrados = pkg.itens
+      .filter((c) => !c.r)
+      .map((c) => {
+        const val =
+          modoAno === 2025
+            ? Number(c.t25 || 0)
+            : modoAno === 2026
+            ? Number(c.t26 || 0)
+            : Math.round(((c.t25 || 0) + (c.t26 || 0)) * 100) / 100;
+        const qtd =
+          modoAno === 2025
+            ? Number(c.q25 || 0)
+            : modoAno === 2026
+            ? Number(c.q26 || 0)
+            : Number(c.q25 || 0) + Number(c.q26 || 0);
+        return {
+          chave: c.k,
+          credor: c.n,
+          cnpj_credor: c.c ?? null,
+          tipo_credor: c.t ?? 'PJ',
+          total_liquido: val,
+          qtd,
+          ultimo_pagamento: c.p2 ?? null,
+          repasse_interno: false,
+          total_linhas: pkg.itens.filter((x) => !x.r).length,
+          area: c.a,
+          modalidade_principal: c.ml ?? null,
+          qtd_conexoes_dom: Number(c.dom || 0),
+          ultimo_dom_url: c.domU ?? null,
+        };
+      })
+      .filter((x) => x.total_liquido > 0)
+      .sort((a, b) => b.total_liquido - a.total_liquido)
+      .slice(0, 15);
+    return filtrados;
+  };
+
+  const r25 = s25.obj.despesas.resumo;
+  const r26 = s26.obj.despesas.resumo;
+  const resumoConsolidado = {
+    total_liquido: Math.round((r25.total_liquido + r26.total_liquido) * 100) / 100,
+    total_pago: Math.round((r25.total_pago + r26.total_pago) * 100) / 100,
+    total_estornos: Math.round((r25.total_estornos + r26.total_estornos) * 100) / 100,
+    qtd_pagamentos: r25.qtd_pagamentos + r26.qtd_pagamentos,
+    qtd_estornos: r25.qtd_estornos + r26.qtd_estornos,
+    qtd_credores: pkg.itens.length,
+    ultima_data: r26.ultima_data,
+    ultima_coleta: r26.ultima_coleta,
+  };
+
+  const orgaoMapTot = new Map();
+  for (const o of [...s25.obj.despesas.porOrgao, ...s26.obj.despesas.porOrgao]) {
+    const at = orgaoMapTot.get(o.orgao);
+    if (!at) orgaoMapTot.set(o.orgao, { ...o });
+    else {
+      at.total_liquido = Math.round((at.total_liquido + o.total_liquido) * 100) / 100;
+      at.qtd += o.qtd;
+      at.qtd_credores = Math.max(at.qtd_credores, o.qtd_credores);
+    }
+  }
+
+  const resumoRapidoObj = {
+    versaoDados: '20261129a',
+    resumo2026: r26,
+    resumo2025: r25,
+    resumoConsolidado,
+    porMes2026: s26.obj.despesas.porMes,
+    porMes2025: s25.obj.despesas.porMes,
+    porOrgao2026: s26.obj.despesas.porOrgao,
+    porOrgao2025: s25.obj.despesas.porOrgao,
+    porOrgaoConsolidado: [...orgaoMapTot.values()].sort((a, b) => b.total_liquido - a.total_liquido),
+    porArea2026: porArea26,
+    porArea2025: porArea25,
+    porAreaConsolidado: porAreaTot,
+    topExternos2026: mapTop(2026),
+    topExternos2025: mapTop(2025),
+    topExternosConsolidado: mapTop(null),
+    receitas2026: s26.obj.receitas,
+    receitas2025: s25.obj.receitas,
+  };
+
+  fs.writeFileSync(
+    RESUMO_RAPIDO_TS_PATH,
+    `/**\n * Resumo financeiro ultraleve para abertura instantânea da Home e Receitas/Gastos sem carregar 1,37 MB de pagamentos legados.\n */\nexport const RESUMO_RAPIDO_TCE: any = ${JSON.stringify(resumoRapidoObj)};\n`,
+    'utf8'
+  );
+
+  // Extrai contadores leves de diariosCatalogoReal.ts (~2 KB em vez de 3,51 MB!)
+  const diariosTxt = fs.readFileSync(DIARIOS_TS_PATH, 'utf8');
+  const extrair = (nome) => {
+    const re = new RegExp(`export const ${nome}(?:\\s*:\\s*[^=]+)?\\s*=\\s*([\\[{][\\s\\S]*?[\\]}]);`);
+    const m = re.exec(diariosTxt);
+    return m ? JSON.parse(m[1]) : null;
+  };
+  const resVal = extrair('RESUMO_VALIDACAO_ACERVO');
+  const decs = extrair('CATALOGO_DECRETOS_SUPLEMENTARES_REAIS') || [];
+  const leis = extrair('LEIS_MUNICIPAIS_SANCIONADAS_REAIS') || [];
+  const extratos = extrair('EXTRATOS_CONTRATOS_DOM_REAIS') || [];
+  const docsLeg = extrair('DOCS_INSTITUCIONAIS_LEGISLATIVO') || [];
+  const atosLeg = extrair('ATOS_LEGISLATIVOS_RECENTES') || [];
+
+  const acharLei = (n) => leis.find((l) => String(l.numero) === n);
+  const contadoresObj = {
+    versaoDados: '20261129a',
+    resumoAcervo: resVal,
+    qtdDecretos: decs.length,
+    qtdDecretosSuplementares: decs.filter((d) => (d.modalidade ?? 'SUPLEMENTAR') === 'SUPLEMENTAR').length,
+    qtdDecretosRemanejamento: decs.filter((d) => d.modalidade === 'REMANEJAMENTO').length,
+    somaTotalDecretos: Math.round(decs.reduce((s, d) => s + Number(d.valor || 0), 0) * 100) / 100,
+    somaDecretos2026: Math.round(decs.filter((d) => d.ano === 2026).reduce((s, d) => s + Number(d.valor || 0), 0) * 100) / 100,
+    somaDecretos2025: Math.round(decs.filter((d) => d.ano === 2025).reduce((s, d) => s + Number(d.valor || 0), 0) * 100) / 100,
+    qtdDiariosExecutivo: resVal.executivo.qtdEdicoes,
+    qtdPdfsExecutivo: resVal.executivo.qtdArquivosPdf,
+    qtdDiariosLegislativo: resVal.legislativo.qtdEdicoes,
+    qtdLeisSancionadas: leis.length,
+    qtdExtratosContratos: extratos.length,
+    qtdDocsInstitucionaisLeg: docsLeg.length,
+    tamanhoAcervoMb: resVal.executivo.tamanhoTotalMb,
+    paginasExecutivoTotal: resVal.executivo.totalPaginas,
+    leisEstruturais: ['8464', '8462', '8360', '8538']
+      .map((num) => acharLei(num))
+      .filter(Boolean)
+      .map((l) => ({
+        numero: l.numero,
+        numeroFmt: l.numeroFmt,
+        dataBr: l.dataBr,
+        pdfUrl: l.pdfUrl,
+        sha256Pdf: l.sha256Pdf,
+      })),
+    docsLegislativo: docsLeg.slice(0, 2).map((d) => ({
+      id: d.id,
+      titulo: d.titulo,
+      url: d.url,
+      sha256: d.sha256 ?? null,
+    })),
+  };
+
+  fs.writeFileSync(
+    CONTADORES_TS_PATH,
+    `/**\n * Contadores oficiais leves (~3 KB) para evitar importar 3,5 MB de diariosCatalogoReal.ts no carregamento inicial.\n */\nexport const CONTADORES_OFICIAIS = ${JSON.stringify(contadoresObj, null, 2)} as const;\n`,
+    'utf8'
+  );
+
+  // Índice leve (~30 KB) de leis sancionadas, atos legislativos e extratos de contratos (sem textoIntegral pesado)
+  const leisLeves = leis.map((l) => ({
+    numero: l.numero,
+    numeroFmt: l.numeroFmt,
+    dataBr: l.dataBr,
+    dataIso: l.dataIso,
+    codigoDom: l.codigoDom,
+    autoria: l.autoria,
+    ementa: l.ementa,
+    pdfUrl: l.pdfUrl,
+  }));
+  fs.writeFileSync(
+    INDICE_LEVE_TS_PATH,
+    `/**\n * Índice leve de leis, atos legislativos e extratos contratuais para Câmara e Dossiês sem puxar 3,5 MB.\n */\nexport const LEIS_MUNICIPAIS_LEVES = ${JSON.stringify(leisLeves)} as const;\nexport const ATOS_LEGISLATIVOS_LEVES = ${JSON.stringify(atosLeg)} as const;\nexport const EXTRATOS_CONTRATOS_LEVES = ${JSON.stringify(extratos)} as const;\n`,
+    'utf8'
+  );
+
+  // [4/4] Atualiza relatorioConfiabilidade.ts
   const somaTot = porAreaTot.reduce((s, a) => s + a.total_liquido, 0);
   const soma26 = porArea26.reduce((s, a) => s + a.total_liquido, 0);
   const soma25 = porArea25.reduce((s, a) => s + a.total_liquido, 0);
@@ -517,7 +732,7 @@ function main() {
   const relatorioObj = {
     auditadoEmIso: new Date().toISOString(),
     totalCategoriasOficiais: DEFINICOES_11_CATEGORIAS.length,
-    normaReferencia: 'Portaria Federal MOG nº 42/1999 (Funções e Subfunções de Governo — TCE-SP Audesp)',
+    normaReferencia: 'Classificação Funcional Orçamentária Oficial',
     conciliacaoFinanceira: {
       total2025: Math.round(soma25 * 100) / 100,
       total2026: Math.round(soma26 * 100) / 100,
@@ -527,33 +742,6 @@ function main() {
     coberturaClassificacao: {
       percentualValorFuncaoOficialTceEOgao: Math.round((valorDiretoOficial / somaTot) * 1000) / 10,
       percentualValorTotalRastreado: Math.round((valorClassificadoAuditado / somaTot) * 1000) / 10,
-      detalhePorCamada: [
-        {
-          camada: 'Função Oficial de Governo no TCE-SP (ponderada por R$ pago)',
-          credores: metricasMetodo.FUNCAO_OFICIAL_TCE.qtd,
-          valor: Math.round(metricasMetodo.FUNCAO_OFICIAL_TCE.valor * 100) / 100,
-        },
-        {
-          camada: 'Órgão Pagador Exclusivo (Câmara Municipal e IPREM)',
-          credores: metricasMetodo.ORGAO_EMISSOR.qtd,
-          valor: Math.round(metricasMetodo.ORGAO_EMISSOR.valor * 100) / 100,
-        },
-        {
-          camada: 'Objeto Contratual Extraído do PDF do Diário Oficial (DOM)',
-          credores: metricasMetodo.OBJETO_DOM.qtd,
-          valor: Math.round(metricasMetodo.OBJETO_DOM.valor * 100) / 100,
-        },
-        {
-          camada: 'Atividade / Consórcio Auditado (fornecedores exclusivos de 2025)',
-          credores: metricasMetodo.REGRA_AUDITADA.qtd,
-          valor: Math.round(metricasMetodo.REGRA_AUDITADA.valor * 100) / 100,
-        },
-        {
-          camada: 'Custeio Administrativo Geral (2025 sem função detalhada na API)',
-          credores: metricasMetodo.PADRAO_ADMINISTRATIVO.qtd,
-          valor: Math.round(metricasMetodo.PADRAO_ADMINISTRATIVO.valor * 100) / 100,
-        },
-      ],
     },
     resumoCategoriasConsolidado: porAreaTot.map((a) => ({
       area: a.area,
@@ -566,20 +754,14 @@ function main() {
 
   fs.writeFileSync(
     RELATORIO_CONF_PATH,
-    `/**\n * Relatório automático de confiabilidade, conciliação e rastreabilidade das 11 categorias.\n */\nexport const RELATORIO_CONFIABILIDADE_DADOS = ${JSON.stringify(relatorioObj, null, 2)} as const;\n`,
+    `export const RELATORIO_CONFIABILIDADE_DADOS = ${JSON.stringify(relatorioObj, null, 2)} as const;\n`,
     'utf8'
   );
 
-  console.log(`\nConcluído! ${mudancas} credores reclassificados com precisão.`);
+  console.log(`\nConcluído! ${ajustes} empresas refinadas nas categorias exatas.`);
   console.log(
-    `Cobertura direta por Função Oficial TCE-SP + Órgão + DOM: ${relatorioObj.coberturaClassificacao.percentualValorFuncaoOficialTceEOgao}% do valor total (${relatorioObj.coberturaClassificacao.percentualValorTotalRastreado}% incluindo regras auditadas)!`
+    `Tamanho resumoRapidoTce.ts: ${(fs.statSync(RESUMO_RAPIDO_TS_PATH).size / 1024).toFixed(1)} KB | contadoresOficiais.ts: ${(fs.statSync(CONTADORES_TS_PATH).size / 1024).toFixed(1)} KB`
   );
-  console.log('\nAS 11 CATEGORIAS OFICIAIS CONSOLIDADAS (2025–2026):');
-  for (const c of relatorioObj.resumoCategoriasConsolidado) {
-    console.log(
-      ` - ${c.area.padEnd(40)} | R$ ${c.totalConsolidado.toLocaleString('pt-BR', { minimumFractionDigits: 2 }).padStart(17)} (${String(c.percentual).padStart(4)}%) | ${String(c.qtdCredores).padStart(4)} credores`
-    );
-  }
 }
 
 main();

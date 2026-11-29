@@ -67,8 +67,8 @@ import {
 } from '@/domain/quebraCabecaAuditoria';
 import { IconeArea } from '../components/AreasOrcamento';
 import { verificarFontesEmTempoReal } from '@/services/auditoriaTempoRealService';
-import { StatusBanco } from '../components/StatusFontes';
 import { PaginacaoModerna } from '../components/PaginacaoModerna';
+import { useFecharComVoltarMobile } from '../hooks/useVoltarInteligente';
 import { BotoesVerificacaoDecreto } from '../components/BotoesVerificacaoDecreto';
 import {
   ListaSaldoLiquidoCedentes,
@@ -166,6 +166,8 @@ export function DecretosAuditoriaPage() {
   const [decretoCatalogoRaioX, setDecretoCatalogoRaioX] = useState<DecretoSuplementarReal | null>(null);
   const [leiRaioX, setLeiRaioX] = useState<LeiMunicipalSancionadaReal | null>(null);
   const [hashCopiado, setHashCopiado] = useState<string | null>(null);
+  useFecharComVoltarMobile(Boolean(pdfPreview), () => setPdfPreview(null));
+  useFecharComVoltarMobile(Boolean(decretoSelecionado), () => setDecretoSelecionado(null));
 
   const copiarHash = (hash: string) => {
     if (navigator?.clipboard) {
@@ -581,31 +583,28 @@ export function DecretosAuditoriaPage() {
       <header className="fg-hero" style={{ marginBottom: 16 }}>
         <div className="fg-hero-split">
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span className="fg-hero__eyebrow">
-                <span className="fg-hero__dot" />
-                Acervo Oficial Validado · 2025 e 2026
-              </span>
-              <StatusBanco />
-            </div>
+            <span className="fg-hero__eyebrow">
+              <span className="fg-hero__dot" />
+              Acervo Oficial · 2025 e 2026
+            </span>
 
             <h1 className="fg-hero__title" style={{ marginTop: 10 }}>
               Diários Oficiais, Leis e Decretos <span>conectados</span>
             </h1>
             <p className="fg-hero__lead">
-              Mapeamos e validamos as <strong>{QTD_DIARIOS_EXECUTIVO} edições do Executivo</strong> ({QTD_PDFS_EXECUTIVO}{' '}
-              PDFs verificados com SHA-256) e as <strong>{QTD_DIARIOS_LEGISLATIVO} edições do Legislativo</strong>,
-              extraindo <strong>{QTD_LEIS_SANCIONADAS} leis</strong> e <strong>{QTD_DECRETOS} decretos</strong> para
-              ligar cada decisão aos pagamentos reais no TCE-SP.
+              Consulte as <strong>{QTD_DIARIOS_EXECUTIVO} edições do Executivo</strong>, as{' '}
+              <strong>{QTD_DIARIOS_LEGISLATIVO} edições da Câmara</strong>, as{' '}
+              <strong>{QTD_LEIS_SANCIONADAS} leis sancionadas</strong> e os <strong>{QTD_DECRETOS} decretos</strong> que
+              mudaram o orçamento da cidade.
             </p>
           </div>
 
           <div className="fg-hero-kpis">
             <div className="fg-hero-kpi">
-              <div className="fg-hero-kpi__lbl">Diários validados</div>
+              <div className="fg-hero-kpi__lbl">Diários oficiais</div>
               <div className="fg-hero-kpi__val fg-hero-kpi__val--sky">{QTD_DIARIOS}</div>
               <div className="fg-hero-kpi__sub">
-                {QTD_DIARIOS_EXECUTIVO} Executivo + {QTD_DIARIOS_LEGISLATIVO} Legislativo
+                {QTD_DIARIOS_EXECUTIVO} Prefeitura + {QTD_DIARIOS_LEGISLATIVO} Câmara
               </div>
             </div>
 
@@ -614,11 +613,11 @@ export function DecretosAuditoriaPage() {
               <div className="fg-hero-kpi__val fg-hero-kpi__val--amber">
                 {brlCompacto(resumoDecretos.totalCatalogo262)}
               </div>
-              <div className="fg-hero-kpi__sub">{QTD_DECRETOS} decretos extraídos dos PDFs</div>
+              <div className="fg-hero-kpi__sub">{QTD_DECRETOS} decretos nos PDFs</div>
             </div>
 
             <div className="fg-hero-kpi">
-              <div className="fg-hero-kpi__lbl">Leis sancionadas</div>
+              <div className="fg-hero-kpi__lbl">Leis aprovadas</div>
               <div className="fg-hero-kpi__val fg-hero-kpi__val--emerald">{QTD_LEIS_SANCIONADAS}</div>
               <div className="fg-hero-kpi__sub">
                 {statsCatalogo.leis2025} em 2025 · {statsCatalogo.leis2026} em 2026
@@ -626,9 +625,9 @@ export function DecretosAuditoriaPage() {
             </div>
 
             <div className="fg-hero-kpi">
-              <div className="fg-hero-kpi__lbl">Integridade SHA-256</div>
-              <div className="fg-hero-kpi__val">{(TAMANHO_ACERVO_MB / 1024).toFixed(2).replace('.', ',')} GB</div>
-              <div className="fg-hero-kpi__sub">{inteiro(PAGINAS_EXECUTIVO_TOTAL)} págs · 100% íntegras</div>
+              <div className="fg-hero-kpi__lbl">Páginas analisadas</div>
+              <div className="fg-hero-kpi__val">{inteiro(PAGINAS_EXECUTIVO_TOTAL)}</div>
+              <div className="fg-hero-kpi__sub">{QTD_PDFS_EXECUTIVO} arquivos PDF oficiais</div>
             </div>
           </div>
         </div>
@@ -694,7 +693,7 @@ export function DecretosAuditoriaPage() {
           onClick={() => setAbaAtiva('fontes_tempo_real')}
         >
           <ShieldCheck size={16} aria-hidden />
-          <span>Fontes e SHA-256</span>
+          <span>Fontes oficiais</span>
           <b className="fg-hub-tab__badge">7</b>
         </button>
       </div>

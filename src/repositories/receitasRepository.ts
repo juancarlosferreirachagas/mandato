@@ -5,9 +5,8 @@
  * ============================================================================
  */
 
-import { db } from '@/database/client';
-import { SNAPSHOT_TCE_GUARULHOS_2026 } from '@/database/contingenciaOficialGuarulhos';
-import { SNAPSHOT_TCE_GUARULHOS_2025 } from '@/database/contingenciaOficialGuarulhos2025';
+import { db, isRemoteDbEnabled } from '@/database/client';
+import { RESUMO_RAPIDO_TCE } from '@/database/resumoRapidoTce';
 
 export interface ResumoReceitas {
   total_arrecadado: number;
@@ -53,8 +52,8 @@ let cacheConsolidado: SnapshotReceitasConsolidado | null = null;
 function consolidarSnapshotsReceitas(): SnapshotReceitasConsolidado {
   if (cacheConsolidado) return cacheConsolidado;
 
-  const s25 = SNAPSHOT_TCE_GUARULHOS_2025.receitas;
-  const s26 = SNAPSHOT_TCE_GUARULHOS_2026.receitas;
+  const s25 = RESUMO_RAPIDO_TCE.receitas2025;
+  const s26 = RESUMO_RAPIDO_TCE.receitas2026;
 
   const resumo: ResumoReceitas = {
     total_arrecadado: Math.round((s25.resumo.total_arrecadado + s26.resumo.total_arrecadado) * 100) / 100,
@@ -100,12 +99,13 @@ function consolidarSnapshotsReceitas(): SnapshotReceitasConsolidado {
 }
 
 function selecionarSnapshotReceitas(ano?: number | null) {
-  if (ano === 2025) return SNAPSHOT_TCE_GUARULHOS_2025.receitas;
-  if (ano === 2026) return SNAPSHOT_TCE_GUARULHOS_2026.receitas;
+  if (ano === 2025) return RESUMO_RAPIDO_TCE.receitas2025;
+  if (ano === 2026) return RESUMO_RAPIDO_TCE.receitas2026;
   return consolidarSnapshotsReceitas();
 }
 
 async function rpcSafe<T>(nome: string, args: Record<string, unknown>): Promise<T | null> {
+  if (!isRemoteDbEnabled) return null;
   try {
     const { data, error } = await db().rpc(nome, args);
     if (error || !data) return null;

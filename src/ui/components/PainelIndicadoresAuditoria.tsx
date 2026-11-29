@@ -11,7 +11,6 @@
  */
 
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
@@ -24,6 +23,7 @@ import {
 } from 'lucide-react';
 import { RESUMO_CONEXOES_OFICIAIS } from '@/database/resumoConexoesOficiais';
 import { QTD_DECRETOS, QTD_PDFS_EXECUTIVO } from '@/domain/plataforma';
+import { useNavegarDePainel } from '../hooks/useVoltarInteligente';
 import { PainelRaioX } from './PainelRaioX';
 import { brl, brlCompacto, inteiro } from '../format';
 
@@ -124,6 +124,7 @@ export function ListaSaldoLiquidoCedentes({
 
 export function PainelIndicadoresAuditoria() {
   const [selecionado, setSelecionado] = useState<IndicadorId>(null);
+  const navegarDePainel = useNavegarDePainel();
   const ind = (RESUMO_CONEXOES_OFICIAIS as any).indicadoresAuditoria as
     | {
         totalPagoExternosConsolidado: number;
@@ -164,15 +165,15 @@ export function PainelIndicadoresAuditoria() {
 
   return (
     <>
-      <section className="fg-audit-pro" aria-label="Indicadores de auditoria">
+      <section className="fg-audit-pro" aria-label="Pontos de atenção no orçamento">
         <div className="fg-audit-pro__head">
           <div>
-            <span className="fg-audit-pro__kicker">Indicadores Objetivos · Lei 4.320/64 e Lei 14.133/21</span>
+            <span className="fg-audit-pro__kicker">Destaques em linguagem simples</span>
             <h2 className="fg-h2" style={{ marginTop: 2 }}>
-              Resumo Técnico em Linguagem Simples
+              Pontos de atenção no orçamento
             </h2>
           </div>
-          <span className="fg-cell-sub">Toque para abrir a memória de cálculo</span>
+          <span className="fg-cell-sub">Toque em um card para entender</span>
         </div>
 
         <div className="fg-audit-pro__grid">
@@ -181,17 +182,17 @@ export function PainelIndicadoresAuditoria() {
               <span className="fg-audit-pro__icon">
                 <BarChart3 size={16} aria-hidden />
               </span>
-              <span className="fg-audit-pro__tag">Curva ABC</span>
+              <span className="fg-audit-pro__tag">Maiores contratos</span>
             </div>
             <div className="fg-audit-pro__metric">
-              {ind.top10Percentual.toLocaleString('pt-BR')}% <small>nas 10 maiores</small>
+              {ind.top10Percentual.toLocaleString('pt-BR')}% <small>nas 10 maiores empresas</small>
             </div>
             <p className="fg-audit-pro__desc">
               10 contratadas somam <strong>{brlCompacto(ind.top10Valor)}</strong>; as 50 maiores somam{' '}
               <strong>{ind.top50Percentual.toLocaleString('pt-BR')}%</strong>.
             </p>
             <span className="fg-audit-pro__cta">
-              Ver concentração <ArrowRight size={13} aria-hidden />
+              Entender concentração <ArrowRight size={13} aria-hidden />
             </span>
           </button>
 
@@ -200,14 +201,14 @@ export function PainelIndicadoresAuditoria() {
               <span className="fg-audit-pro__icon fg-audit-pro__icon--amber">
                 <AlertCircle size={16} aria-hidden />
               </span>
-              <span className="fg-audit-pro__tag">Sem licitação ampla (2026)</span>
+              <span className="fg-audit-pro__tag">Contratação direta (2026)</span>
             </div>
             <div className="fg-audit-pro__metric">
               {brlCompacto(ind.contratacoesDiretas2026Valor)}{' '}
               <small>em {inteiro(ind.contratacoesDiretas2026Empresas)} empresas</small>
             </div>
             <p className="fg-audit-pro__desc">
-              Dispensa e Inexigibilidade (Art. 74 e 75 da Lei 14.133/2021).
+              Contratos por dispensa de licitação ou fornecedor exclusivo.
             </p>
             <span className="fg-audit-pro__cta">
               Ver empresas <ArrowRight size={13} aria-hidden />
@@ -219,16 +220,16 @@ export function PainelIndicadoresAuditoria() {
               <span className="fg-audit-pro__icon fg-audit-pro__icon--blue">
                 <ArrowRightLeft size={16} aria-hidden />
               </span>
-              <span className="fg-audit-pro__tag">Remanejamentos</span>
+              <span className="fg-audit-pro__tag">Trocas no orçamento</span>
             </div>
             <div className="fg-audit-pro__metric">
               {brlCompacto(ind.totalMovimentadoDecretos)} <small>em {QTD_DECRETOS} decretos</small>
             </div>
             <p className="fg-audit-pro__desc">
-              Balanço líquido (Recebido − Anulado) de cada secretaria.
+              Veja quanto cada área ganhou ou perdeu no saldo final.
             </p>
             <span className="fg-audit-pro__cta">
-              Ver saldo líquido <ArrowRight size={13} aria-hidden />
+              Ver saldo por área <ArrowRight size={13} aria-hidden />
             </span>
           </button>
 
@@ -237,16 +238,16 @@ export function PainelIndicadoresAuditoria() {
               <span className="fg-audit-pro__icon fg-audit-pro__icon--emerald">
                 <FileCheck2 size={16} aria-hidden />
               </span>
-              <span className="fg-audit-pro__tag">Lastro nos PDFs</span>
+              <span className="fg-audit-pro__tag">Diário Oficial</span>
             </div>
             <div className="fg-audit-pro__metric">
               {inteiro(RESUMO_CONEXOES_OFICIAIS.totalConexoesDom)} <small>atos com CNPJ</small>
             </div>
             <p className="fg-audit-pro__desc">
-              Cruzamento de 14 dígitos nos <strong>{QTD_PDFS_EXECUTIVO} PDFs oficiais</strong>.
+              Empresas localizadas diretamente nos <strong>{QTD_PDFS_EXECUTIVO} PDFs oficiais</strong>.
             </p>
             <span className="fg-audit-pro__cta">
-              Conferir método <ArrowRight size={13} aria-hidden />
+              Ver publicações <ArrowRight size={13} aria-hidden />
             </span>
           </button>
         </div>
@@ -255,54 +256,58 @@ export function PainelIndicadoresAuditoria() {
       <PainelRaioX
         aberto={selecionado !== null}
         onFechar={() => setSelecionado(null)}
-        eyebrow="Metodologia de Auditoria Pública"
+        eyebrow="Como ler este número"
         titulo={
           selecionado === 'curva_abc'
-            ? 'Concentração de Fornecedores (Curva ABC)'
+            ? 'Concentração nos maiores contratos'
             : selecionado === 'dispensas'
-            ? 'Contratações Diretas: Dispensa e Inexigibilidade'
+            ? 'Contratações sem licitação ampla (Dispensa e Inexigibilidade)'
             : selecionado === 'decretos'
-            ? 'Balanço Líquido por Secretaria (Art. 1º × Art. 2º)'
-            : 'Cruzamento Determinístico TCE-SP × Diário Oficial'
+            ? 'Balanço real por Secretaria (Ganhou × Cedeu)'
+            : 'Empresas localizadas no Diário Oficial'
         }
         rodape={
           selecionado === 'curva_abc' ? (
-            <Link to="/despesas?ano=todos" className="fg-btn fg-btn--primary fg-btn--sm" onClick={() => setSelecionado(null)}>
+            <button
+              type="button"
+              className="fg-btn fg-btn--primary fg-btn--sm"
+              onClick={() => navegarDePainel('/despesas?ano=todos', () => setSelecionado(null))}
+            >
               <span>Abrir ranking das maiores contratadas →</span>
-            </Link>
+            </button>
           ) : selecionado === 'dispensas' ? (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <Link
-                to={`/despesas?ano=2026&modalidade=${encodeURIComponent('Dispensa de Licitação')}`}
+              <button
+                type="button"
                 className="fg-btn fg-btn--primary fg-btn--sm"
-                onClick={() => setSelecionado(null)}
+                onClick={() => navegarDePainel(`/despesas?ano=2026&modalidade=${encodeURIComponent('Dispensa de Licitação')}`, () => setSelecionado(null))}
               >
                 <span>Ver Dispensas (2026) →</span>
-              </Link>
-              <Link
-                to={`/despesas?ano=2026&modalidade=${encodeURIComponent('Inexigibilidade')}`}
+              </button>
+              <button
+                type="button"
                 className="fg-btn fg-btn--sm"
-                onClick={() => setSelecionado(null)}
+                onClick={() => navegarDePainel(`/despesas?ano=2026&modalidade=${encodeURIComponent('Inexigibilidade')}`, () => setSelecionado(null))}
               >
                 <span>Ver Inexigibilidades →</span>
-              </Link>
+              </button>
             </div>
           ) : selecionado === 'decretos' ? (
-            <Link
-              to="/decretos?aba=decretos"
+            <button
+              type="button"
               className="fg-btn fg-btn--primary fg-btn--sm"
-              onClick={() => setSelecionado(null)}
+              onClick={() => navegarDePainel('/decretos?aba=decretos', () => setSelecionado(null))}
             >
               <span>Explorar os {QTD_DECRETOS} decretos →</span>
-            </Link>
+            </button>
           ) : (
-            <Link
-              to="/despesas?visao=conexoes"
+            <button
+              type="button"
               className="fg-btn fg-btn--primary fg-btn--sm"
-              onClick={() => setSelecionado(null)}
+              onClick={() => navegarDePainel('/despesas?visao=conexoes', () => setSelecionado(null))}
             >
               <span>Ver as {inteiro(RESUMO_CONEXOES_OFICIAIS.totalConexoesDom)} conexões →</span>
-            </Link>
+            </button>
           )
         }
       >

@@ -33,12 +33,13 @@ import {
   type ConexaoEmpresaDom,
   type PagamentoIntegral,
 } from '@/services/baseIntegralService';
-import { EXTRATOS_CONTRATOS_DOM_REAIS } from '@/domain/diariosCatalogoReal';
+import { EXTRATOS_CONTRATOS_LEVES } from '@/database/indiceLeisContratosLeve';
 import { LINKS_OFICIAIS, urlConsultaCnpj } from '@/domain/plataforma';
 import { urlBuscaPncp, urlSancoesCeisCnep } from '@/domain/fontesOficiais';
 import { urlPdfOficialSegura } from '@/domain/seguranca';
 import { traduzirHistoricoPagamento } from '@/domain/linguagemCidada';
 import { useAsync } from '../hooks/useAsync';
+import { useFecharComVoltarMobile, useVoltarComContexto } from '../hooks/useVoltarInteligente';
 import { ErrorBox, Loading } from '../components/common';
 import { BarraHorizontal } from '../components/Graficos';
 import { GraficoCredorComparativo } from '../components/GraficosModernos';
@@ -67,6 +68,9 @@ export function CredorDetalhePage() {
     sha256?: string | null;
   } | null>(null);
   const [rfAlvo, setRfAlvo] = useState<{ cnpj: string; nome?: string } | null>(null);
+  const voltar = useVoltarComContexto('/despesas');
+  useFecharComVoltarMobile(Boolean(pagamentoSelecionado), () => setPagamentoSelecionado(null));
+  useFecharComVoltarMobile(Boolean(pdfPreview), () => setPdfPreview(null));
 
   useEffect(() => {
     if (!pagamentoSelecionado && !pdfPreview) return;
@@ -153,7 +157,7 @@ export function CredorDetalhePage() {
       .join(' ')
       .toLowerCase();
     if (prefixoForn.length < 6) return [];
-    return EXTRATOS_CONTRATOS_DOM_REAIS.filter((ext) =>
+    return EXTRATOS_CONTRATOS_LEVES.filter((ext) =>
       ext.contratada
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
@@ -175,9 +179,10 @@ export function CredorDetalhePage() {
       <div style={{ marginTop: 20 }}>
         <ErrorBox error={error || new Error('Dados não disponíveis')} />
         <p style={{ marginTop: 12 }}>
-          <Link to="/despesas" className="fg-link">
-            ← Voltar para empresas
-          </Link>
+          <button type="button" onClick={voltar} className="fg-btn fg-btn--back">
+            <ArrowLeft size={15} aria-hidden />
+            <span>Voltar</span>
+          </button>
         </p>
       </div>
     );
@@ -293,10 +298,10 @@ export function CredorDetalhePage() {
           )}
         </div>
 
-        <Link to="/despesas" className="fg-btn" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <button type="button" onClick={voltar} className="fg-btn fg-btn--back">
           <ArrowLeft size={15} aria-hidden />
-          <span>Voltar às empresas</span>
-        </Link>
+          <span>Voltar</span>
+        </button>
       </header>
 
       {/* KPIs */}
@@ -560,7 +565,7 @@ export function CredorDetalhePage() {
                     <div className="fg-clean-card__foot">
                       <span className="fg-sha-pill">
                         <ShieldCheck size={13} aria-hidden />
-                        <span>{cx.sha256Pdf ? `SHA-256 ${cx.sha256Pdf.slice(0, 10)}…` : 'PDF verificado'}</span>
+                        <span>PDF oficial</span>
                       </span>
                       <div className="fg-clean-card__actions">
                         <button

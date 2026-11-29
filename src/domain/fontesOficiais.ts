@@ -13,13 +13,11 @@ import {
   QTD_DECRETOS,
   QTD_DIARIOS_EXECUTIVO,
   QTD_DIARIOS_LEGISLATIVO,
+  QTD_DOCS_INSTITUCIONAIS_LEG,
   QTD_LEIS_SANCIONADAS,
   QTD_PDFS_EXECUTIVO,
 } from './plataforma';
-import {
-  DOCS_INSTITUCIONAIS_LEGISLATIVO,
-  LEIS_MUNICIPAIS_SANCIONADAS_REAIS,
-} from './diariosCatalogoReal';
+import { CONTADORES_OFICIAIS } from '@/database/contadoresOficiais';
 import { RESUMO_CONEXOES_OFICIAIS } from '@/database/resumoConexoesOficiais';
 
 export const URLS_VERIFICACAO_OFICIAL = {
@@ -88,7 +86,7 @@ export const ORIGENS_OFICIAIS_CATALOGADAS: OrigemOficialCatalogada[] = [
     statusIntegracao: 'INDEXADO_NA_BASE',
     descricaoCurta:
       'Pautas, atas de sessões, projetos de lei, autógrafos, decretos legislativos, Lei Orgânica e Regimento Interno da 19ª Legislatura.',
-    escopoIndexado: `${QTD_DIARIOS_LEGISLATIVO} edições catalogadas + ${DOCS_INSTITUCIONAIS_LEGISLATIVO.length} diplomas normativos com SHA-256`,
+    escopoIndexado: `${QTD_DIARIOS_LEGISLATIVO} edições catalogadas + ${QTD_DOCS_INSTITUCIONAIS_LEG} diplomas normativos`,
     url: URLS_VERIFICACAO_OFICIAL.dolCamaraGuarulhos,
     urlExibicao: 'guarulhos.sp.leg.br/dol',
   },
@@ -177,7 +175,7 @@ export interface DocumentoEstruturalAuditado {
  * já presentes e validados com SHA-256 no acervo oficial da plataforma.
  */
 export function obterDocumentosEstruturaisAuditados(): DocumentoEstruturalAuditado[] {
-  const acharLei = (num: string) => LEIS_MUNICIPAIS_SANCIONADAS_REAIS.find((l) => l.numero === num);
+  const acharLei = (num: string) => CONTADORES_OFICIAIS.leisEstruturais.find((l) => l.numero === num);
   const loa26 = acharLei('8464');
   const ppa2629 = acharLei('8462');
   const ldo26 = acharLei('8360');
@@ -188,11 +186,11 @@ export function obterDocumentosEstruturaisAuditados(): DocumentoEstruturalAudita
   if (loa26) {
     docs.push({
       id: 'loa-2026',
-      sigla: 'LOA 2026 · Lei nº 8.464/2025',
-      titulo: 'Lei Orçamentária Anual de 2026',
+      sigla: 'Orçamento Anual · Lei 8.464/2025',
+      titulo: 'Lei Orçamentária Anual (LOA 2026)',
       dataBr: loa26.dataBr,
       descricao:
-        'Estima a receita e fixa a despesa de Guarulhos para 2026, definindo o limite legal de créditos suplementares por decreto.',
+        'Define quanto dinheiro a Prefeitura pode gastar em cada área em 2026 e o limite de mudanças por decreto.',
       pdfUrl: loa26.pdfUrl,
       sha256: loa26.sha256Pdf,
     });
@@ -201,10 +199,10 @@ export function obterDocumentosEstruturaisAuditados(): DocumentoEstruturalAudita
   if (ppa2629) {
     docs.push({
       id: 'ppa-2026-2029',
-      sigla: 'PPA 2026–2029 · Lei nº 8.462/2025',
+      sigla: 'Plano de 4 Anos · Lei 8.462/2025',
       titulo: 'Plano Plurianual de Guarulhos (2026 a 2029)',
       dataBr: ppa2629.dataBr,
-      descricao: 'Planejamento estratégico de médio prazo com programas, metas físicas e investimentos da cidade para 4 anos.',
+      descricao: 'Metas e investimentos planejados para os bairros e serviços da cidade ao longo de 4 anos.',
       pdfUrl: ppa2629.pdfUrl,
       sha256: ppa2629.sha256Pdf,
     });
@@ -213,10 +211,10 @@ export function obterDocumentosEstruturaisAuditados(): DocumentoEstruturalAudita
   if (ldo26) {
     docs.push({
       id: 'ldo-2026',
-      sigla: 'LDO 2026 · Lei nº 8.360/2025',
-      titulo: 'Lei de Diretrizes Orçamentárias de 2026',
+      sigla: 'Regras de 2026 · Lei 8.360/2025',
+      titulo: 'Lei de Diretrizes Orçamentárias (LDO 2026)',
       dataBr: ldo26.dataBr,
-      descricao: 'Regras de equilíbrio fiscal, metas de resultado primário e prioridades para elaboração e execução da LOA 2026.',
+      descricao: 'Prioridades e regras fiscais que orientam o orçamento municipal de 2026.',
       pdfUrl: ldo26.pdfUrl,
       sha256: ldo26.sha256Pdf,
     });
@@ -225,22 +223,22 @@ export function obterDocumentosEstruturaisAuditados(): DocumentoEstruturalAudita
   if (ldo27) {
     docs.push({
       id: 'ldo-2027',
-      sigla: 'LDO 2027 · Lei nº 8.538/2026',
-      titulo: 'Lei de Diretrizes Orçamentárias de 2027',
+      sigla: 'Regras de 2027 · Lei 8.538/2026',
+      titulo: 'Lei de Diretrizes Orçamentárias (LDO 2027)',
       dataBr: ldo27.dataBr,
-      descricao: 'Metas e prioridades fiscais aprovadas em 2026 para orientar o próximo orçamento municipal (exercício 2027).',
+      descricao: 'Prioridades aprovadas em 2026 para preparar o orçamento do próximo ano.',
       pdfUrl: ldo27.pdfUrl,
       sha256: ldo27.sha256Pdf,
     });
   }
 
-  for (const d of DOCS_INSTITUCIONAIS_LEGISLATIVO.slice(0, 2)) {
+  for (const d of CONTADORES_OFICIAIS.docsLegislativo) {
     docs.push({
       id: d.id,
-      sigla: 'Diploma Normativo · CMG',
+      sigla: 'Lei Fundamental · Câmara',
       titulo: d.titulo,
       dataBr: 'Vigente',
-      descricao: 'Texto normativo estrutural publicado pela Câmara Municipal de Guarulhos e validado com hash SHA-256.',
+      descricao: 'Documento permanente que organiza os poderes e o funcionamento do Legislativo municipal.',
       pdfUrl: d.url,
       sha256: d.sha256 ?? null,
     });
@@ -311,7 +309,10 @@ export function ehOrgaoPublicoOuFolha(
     n.includes('CORPO DE BOMBEIROS DA POLICIA MILITAR') ||
     n.includes('POLICIA MILITAR DO ESTADO') ||
     n.includes('DEPARTAMENTO ESTADUAL DE TRANSITO') ||
-    n.includes('FAZENDA DO ESTADO DE SAO PAULO')
+    n.includes('FAZENDA DO ESTADO DE SAO PAULO') ||
+    n.startsWith('MINISTERIO D') ||
+    n.startsWith('CONSELHO GESTOR D') ||
+    n.includes('DEFENSORIA PUBLICA')
   );
 }
 

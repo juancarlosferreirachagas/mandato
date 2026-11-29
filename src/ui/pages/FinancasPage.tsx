@@ -14,7 +14,6 @@ import {
   Scale,
   TrendingUp,
 } from 'lucide-react';
-import { StatusBanco } from '../components/StatusFontes';
 import { despesasRepository, type DespesaPorArea } from '@/repositories/despesasRepository';
 import { receitasRepository, type ReceitaLinha } from '@/repositories/receitasRepository';
 import { PLATAFORMA, QTD_DECRETOS } from '@/domain/plataforma';
@@ -219,13 +218,10 @@ export function FinancasPage() {
       <header className="fg-hero" style={{ marginBottom: 18 }}>
         <div className="fg-hero-split">
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span className="fg-hero__eyebrow">
-                <span className="fg-hero__dot" />
-                Quanto entra e quanto sai · dados do TCE-SP
-              </span>
-              <StatusBanco />
-            </div>
+            <span className="fg-hero__eyebrow">
+              <span className="fg-hero__dot" />
+              Quanto entra e quanto sai · Contas oficiais
+            </span>
 
             <h1 className="fg-hero__title" style={{ marginTop: 8, marginBottom: 6 }}>
               Receitas e gastos de <span>{PLATAFORMA.municipio}</span>

@@ -12,7 +12,6 @@
  */
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
@@ -23,12 +22,13 @@ import {
   User,
   X,
 } from 'lucide-react';
-import {
-  CATALOGO_DECRETOS_SUPLEMENTARES_REAIS,
-  LEIS_MUNICIPAIS_SANCIONADAS_REAIS,
+import type {
+  DecretoSuplementarReal,
+  LeiMunicipalSancionadaReal,
 } from '@/domain/diariosCatalogoReal';
 import { ELEITOS_GUARULHOS_TSE_2024 } from '@/database/contingenciaPoliticosGuarulhos';
 import { carregarCredoresCompletos, type CredorIntegral } from '@/services/baseIntegralService';
+import { useFecharComVoltarMobile, useNavegarDePainel } from '../hooks/useVoltarInteligente';
 import { brlCompacto, formatarCnpj, nomeLegivel } from '../format';
 
 interface BuscaGlobalModalProps {
@@ -44,11 +44,14 @@ function norm(s: string): string {
 }
 
 export function BuscaGlobalModal({ aberto, onFechar }: BuscaGlobalModalProps) {
-  const nav = useNavigate();
+  const navegarDePainel = useNavegarDePainel();
+  useFecharComVoltarMobile(aberto, onFechar);
   const inputRef = useRef<HTMLInputElement>(null);
   const [termo, setTermo] = useState('');
   const termoAdiado = useDeferredValue(termo);
   const [credores, setCredores] = useState<CredorIntegral[]>([]);
+  const [decretosCat, setDecretosCat] = useState<DecretoSuplementarReal[]>([]);
+  const [leisCat, setLeisCat] = useState<LeiMunicipalSancionadaReal[]>([]);
 
   useEffect(() => {
     if (!aberto) return;
@@ -56,6 +59,12 @@ export function BuscaGlobalModal({ aberto, onFechar }: BuscaGlobalModalProps) {
     window.setTimeout(() => inputRef.current?.focus(), 40);
     carregarCredoresCompletos()
       .then(setCredores)
+      .catch(() => {});
+    import('@/domain/diariosCatalogoReal')
+      .then((mod) => {
+        setDecretosCat(mod.CATALOGO_DECRETOS_SUPLEMENTARES_REAIS);
+        setLeisCat(mod.LEIS_MUNICIPAIS_SANCIONADAS_REAIS);
+      })
       .catch(() => {});
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onFechar();
@@ -73,13 +82,12 @@ export function BuscaGlobalModal({ aberto, onFechar }: BuscaGlobalModalProps) {
     if (q.length < 2) {
       return {
         empresas: credores.filter((c) => !c.repasseInterno).slice(0, 5),
-        decretos: CATALOGO_DECRETOS_SUPLEMENTARES_REAIS.slice(0, 3),
-        leis: LEIS_MUNICIPAIS_SANCIONADAS_REAIS.slice(0, 3),
+        decretos: decretosCat.slice(0, 3),
+        leis: leisCat.slice(0, 3),
         politicos: (ELEITOS_GUARULHOS_TSE_2024 as any[]).slice(0, 3),
       };
     }
 
-    // Busca em O(n) sobre searchIndex pré-normalizado (< 4ms para 6.741 empresas!)
     const empresas: CredorIntegral[] = [];
     for (let i = 0; i < credores.length && empresas.length < 6; i++) {
       const c = credores[i];
@@ -88,32 +96,35 @@ export function BuscaGlobalModal({ aberto, onFechar }: BuscaGlobalModalProps) {
       }
     }
 
-    const decretos = CATALOGO_DECRETOS_SUPLEMENTARES_REAIS.filter(
-      (d) =>
-        d.numero.includes(q) ||
-        d.numeroFmt.includes(q) ||
-        norm(d.trecho).includes(q) ||
-        d.dataBr.includes(q)
-    ).slice(0, 4);
+    const decretos = decretosCat
+      .filter(
+        (d) =>
+          d.numero.includes(q) ||
+          d.numeroFmt.includes(q) ||
+          norm(d.trecho).includes(q) ||
+          d.dataBr.includes(q)
+      )
+      .slice(0, 4);
 
-    const leis = LEIS_MUNICIPAIS_SANCIONADAS_REAIS.filter(
-      (l) =>
-        norm(l.numeroFmt).includes(q) ||
-        norm(l.ementa).includes(q) ||
-        norm(l.autoria).includes(q)
-    ).slice(0, 4);
+    const leis = leisCat
+      .filter(
+        (l) =>
+          norm(l.numeroFmt).includes(q) ||
+          norm(l.ementa).includes(q) ||
+          norm(l.autoria).includes(q)
+      )
+      .slice(0, 4);
 
     const politicos = (ELEITOS_GUARULHOS_TSE_2024 as any[])
       .filter((p) => norm(p.nome).includes(q) || norm(p.nomeCivil).includes(q) || norm(p.partido).includes(q))
       .slice(0, 4);
 
     return { empresas, decretos, leis, politicos };
-  }, [termoAdiado, credores]);
+  }, [termoAdiado, credores, decretosCat, leisCat]);
 
   const ir = (rota: string) => {
-    onFechar();
     setTermo('');
-    nav(rota);
+    navegarDePainel(rota, onFechar);
   };
 
   const totalAchados =

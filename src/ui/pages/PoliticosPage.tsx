@@ -43,9 +43,21 @@ function CardFoto({ nome, fotoUrl }: { nome: string; fotoUrl: string | null }) {
 export function PoliticosPage() {
   const [params, setParams] = useSearchParams();
   const cargoParam = params.get('cargo');
+  const q = params.get('q') || '';
+  const partidoFiltro = params.get('partido') || 'TODOS';
 
-  const [q, setQ] = useState('');
-  const [partidoFiltro, setPartidoFiltro] = useState('TODOS');
+  const setQ = (novoQ: string) => {
+    const p = new URLSearchParams(params);
+    if (novoQ) p.set('q', novoQ);
+    else p.delete('q');
+    setParams(p, { replace: true });
+  };
+  const setPartidoFiltro = (novoP: string) => {
+    const p = new URLSearchParams(params);
+    if (novoP && novoP !== 'TODOS') p.set('partido', novoP);
+    else p.delete('partido');
+    setParams(p, { replace: true });
+  };
 
   // Buscar todos os eleitos para extrair a lista global de partidos (com failover local automático)
   const resTodos = useAsync(() => pessoaRepository.listarEleitos('todos', 'GRU'), []);

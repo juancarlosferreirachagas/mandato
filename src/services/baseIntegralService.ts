@@ -11,6 +11,7 @@
  */
 
 import { sanitizarCelulaCsv, shardHexDaChave } from '@/domain/seguranca';
+import { VERSAO_DADOS_PUBLICOS } from '@/domain/plataforma';
 
 export interface CredorIntegral {
   chave: string;
@@ -120,7 +121,7 @@ const cacheShardsPag = new Map<string, Promise<{ orgaos: string[]; byKey: Record
 
 export async function carregarCredoresCompletos(): Promise<CredorIntegral[]> {
   if (!cacheCredores) {
-    cacheCredores = fetch('/dados/credores-completo.json')
+    cacheCredores = fetch(`/dados/credores-completo.json?v=${VERSAO_DADOS_PUBLICOS}`)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -213,7 +214,7 @@ export async function obterCredorIntegralPorChave(chave: string): Promise<Credor
 
 export async function carregarConexoesDom(): Promise<ConexaoEmpresaDom[]> {
   if (!cacheConexoesDom) {
-    cacheConexoesDom = fetch('/dados/conexoes-empresas-dom.json')
+    cacheConexoesDom = fetch(`/dados/conexoes-empresas-dom.json?v=${VERSAO_DADOS_PUBLICOS}`)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json() as Promise<ConexaoEmpresaDom[]>;
@@ -234,7 +235,7 @@ export async function obterConexoesDomDoCredor(chave: string): Promise<ConexaoEm
 function carregarShardPagamentos(hex: string) {
   let prom = cacheShardsPag.get(hex);
   if (!prom) {
-    prom = fetch(`/dados/pags/${hex}.json`)
+    prom = fetch(`/dados/pags/${hex}.json?v=${VERSAO_DADOS_PUBLICOS}`)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();

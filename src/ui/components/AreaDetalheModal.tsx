@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ArrowUpRight, Info, X } from 'lucide-react';
 import { despesasRepository, type DespesaPorArea } from '@/repositories/despesasRepository';
 import { ehAreaSegurancaGcm, ehOrgaoPublicoOuFolha, NOTA_METODOLOGICA_GCM } from '@/domain/fontesOficiais';
 import { useAsync } from '../hooks/useAsync';
+import { useFecharComVoltarMobile, useNavegarDePainel } from '../hooks/useVoltarInteligente';
 import { PLATAFORMA } from '@/domain/plataforma';
 import { brl, brlCompacto, dataBr, formatarCnpj, inteiro, nomeLegivel } from '../format';
 import { IconeArea } from './AreasOrcamento';
@@ -20,6 +20,8 @@ export function AreaDetalheModal({
   onClose: () => void;
 }) {
   const [ocultarOrgaosEFolha, setOcultarOrgaosEFolha] = useState(false);
+  const navegarDePainel = useNavegarDePainel();
+  useFecharComVoltarMobile(true, onClose);
 
   // Carrega até 60 recebedores para que o toggle "Ocultar órgãos públicos e folha" seja instantâneo (0 ms)
   const { data, loading, error } = useAsync(
@@ -154,11 +156,12 @@ export function AreaDetalheModal({
                 const largura = Math.max(3, Math.round((c.total_liquido / maxVal) * 100));
                 const ehPub = c.orgao_publico ?? ehOrgaoPublicoOuFolha(c.credor, c.cnpj_credor, c.repasse_interno);
                 return (
-                  <Link
+                  <button
                     key={c.chave}
-                    to={`/despesas/credor/${c.chave}`}
-                    onClick={onClose}
+                    type="button"
+                    onClick={() => navegarDePainel(`/despesas/credor/${c.chave}`, onClose)}
                     className="fg-modal__item"
+                    style={{ width: '100%', textAlign: 'left', cursor: 'pointer', font: 'inherit' }}
                   >
                     <div className="fg-modal__item-top">
                       <span className="fg-modal__item-name">
@@ -185,7 +188,7 @@ export function AreaDetalheModal({
                         Abrir dossiê <ArrowUpRight size={13} aria-hidden />
                       </span>
                     </div>
-                  </Link>
+                  </button>
                 );
               })}
             </div>

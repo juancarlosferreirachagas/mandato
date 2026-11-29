@@ -35,6 +35,7 @@ import { VOTACOES_IMPORTANTES } from '@/domain/votacoesFamosas';
 import { LINKS_OFICIAIS } from '@/domain/plataforma';
 import { formatarData, percentualPresenca, rotuloSituacao } from '@/domain/rules';
 import { useAsync } from '../hooks/useAsync';
+import { useVoltarComContexto } from '../hooks/useVoltarInteligente';
 import { EmptyState, ErrorBox, FonteRef, Loading } from '../components/common';
 import { PartyBadge } from '../components/PartyBadge';
 import { nomeLegivel } from '../format';
@@ -1172,6 +1173,7 @@ function FontesAba({ perfil, camaraId, alespId, camaraGruUrl, tseUrl }: { perfil
 
 export function PerfilPage() {
   const { id = '' } = useParams();
+  const voltar = useVoltarComContexto('/politicos');
   const [tab, setTab] = useState<TabId>('geral');
   const [fotoErro, setFotoErro] = useState(false);
   const res = useAsync(() => perfilService.carregar(id), [id]);
@@ -1236,10 +1238,10 @@ export function PerfilPage() {
   return (
     <>
       <div style={{ marginBottom: '16px' }}>
-        <Link to="/politicos" className="btn btn--ghost" style={{ padding: '6px 12px', fontSize: '0.82rem', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+        <button type="button" onClick={voltar} className="fg-btn fg-btn--back">
           <ArrowLeft size={15} aria-hidden />
           <span>Voltar para a lista</span>
-        </Link>
+        </button>
       </div>
 
       {/* Header do Perfil Responsivo com Foto em Destaque */}
@@ -1274,8 +1276,6 @@ export function PerfilPage() {
             </span>
             {mesaDiretora && <span className="fonte-badge">{mesaDiretora}</span>}
             {numeroUrna && <span className="fonte-badge">Nº Urna: {numeroUrna}</span>}
-            {camaraId && <span className="fonte-badge">ID Câmara: {camaraId}</span>}
-            {alespId && <span className="fonte-badge">ID ALESP: {alespId}</span>}
           </div>
 
           <h1 className="profile-hero__name">{nome}</h1>

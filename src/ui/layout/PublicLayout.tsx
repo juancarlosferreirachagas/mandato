@@ -15,7 +15,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import {
-  Activity,
   ArrowRightLeft,
   Building2,
   Database,
@@ -35,8 +34,8 @@ import {
   secaoAtiva,
   type IconeSecaoId,
 } from '../navigation';
-import { StatusBanco } from '../components/StatusFontes';
 import { BuscaGlobalModal } from '../components/BuscaGlobalModal';
+import { GerenciadorRolagemInteligente, useFecharComVoltarMobile } from '../hooks/useVoltarInteligente';
 import {
   LINKS_OFICIAIS,
   PLATAFORMA,
@@ -65,15 +64,6 @@ function IconeSecao({ id, size = 16 }: { id: IconeSecaoId; size?: number }) {
   }
 }
 
-/** Volta ao topo a cada troca de página (o React Router não faz isso sozinho). */
-function RolarParaOTopo() {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-  }, [pathname]);
-  return null;
-}
-
 function Marca({ onClick }: { onClick?: () => void }) {
   return (
     <Link to="/" className="brand" onClick={onClick} aria-label="Fiscaliza Guarulhos — página inicial">
@@ -99,6 +89,7 @@ export function PublicLayout() {
   const botaoFecharRef = useRef<HTMLButtonElement>(null);
 
   const fecharMenu = () => setMenuAberto(false);
+  useFecharComVoltarMobile(menuAberto, fecharMenu);
 
   // Atalho global Ctrl+K / Cmd+K para busca instantânea em todo o portal
   useEffect(() => {
@@ -147,17 +138,19 @@ export function PublicLayout() {
   return (
     <MotionConfig reducedMotion="user">
     <div className="shell">
-      <RolarParaOTopo />
+      <GerenciadorRolagemInteligente />
       <a href="#conteudo" className="fg-skip">
         Pular para o conteúdo
       </a>
 
-      {/* Faixa de status: mostra que os dados estão carregando de fontes oficiais */}
-      <div className="fg-live-strip" role="region" aria-label="Status dos dados">
+      {/* Faixa institucional discreta no computador (oculta no celular para não duplicar e economizar tela) */}
+      <div className="fg-live-strip" role="region" aria-label="Origem dos dados">
         <div className="container fg-live-strip__inner">
           <div className="fg-live-strip__left">
-            <StatusBanco compacto />
-            <span className="fg-live-strip__sources">Dados oficiais: TCE-SP · Diário Oficial · Câmara · TSE</span>
+            <ShieldCheck size={13} aria-hidden />
+            <span className="fg-live-strip__sources">
+              Dados públicos oficiais · Portal da Transparência, Diário Oficial, Câmara e TSE
+            </span>
           </div>
           <div className="fg-live-strip__right">
             <Link to="/decretos" className="fg-live-strip__link fg-live-strip__link--wide">
@@ -167,8 +160,8 @@ export function PublicLayout() {
               </span>
             </Link>
             <Link to="/fontes" className="fg-live-strip__link">
-              <Activity size={12} aria-hidden />
-              <span>Fontes e metodologia</span>
+              <Database size={12} aria-hidden />
+              <span>Fontes oficiais</span>
             </Link>
           </div>
         </div>
@@ -253,7 +246,10 @@ export function PublicLayout() {
           </nav>
 
           <div className="fg-drawer__foot">
-            <StatusBanco compacto />
+            <Link to="/fontes" onClick={fecharMenu} className="fg-drawer__ext" style={{ color: '#e2e8f0' }}>
+              <ShieldCheck size={14} aria-hidden />
+              <span>Fontes e metodologia</span>
+            </Link>
             <a href={LINKS_OFICIAIS.prefeitura} target="_blank" rel="noreferrer noopener" className="fg-drawer__ext">
               Site da Prefeitura <ExternalLink size={13} aria-hidden />
             </a>
@@ -351,15 +347,15 @@ export function PublicLayout() {
 
           <div className="fg-stamps" aria-label="Selos de integridade editorial">
             <span className="fg-stamp">sem partido</span>
-            <span className="fg-stamp fg-stamp--red">dado oficial tce-sp</span>
-            <span className="fg-stamp fg-stamp--gold">222 pdfs sha-256</span>
-            <span className="fg-stamp">lgpd aplicada</span>
+            <span className="fg-stamp fg-stamp--red">dados públicos oficiais</span>
+            <span className="fg-stamp fg-stamp--gold">documentos verificados</span>
+            <span className="fg-stamp">proteção lgpd</span>
           </div>
 
           <p className="fg-footer__legal">
-            <strong>Como trabalhamos:</strong> fato → fonte → dado conferível. As informações vêm das prestações de
-            contas enviadas ao TCE-SP (Audesp) e das edições do Diário Oficial de {PLATAFORMA.municipio}, seguindo a Lei
-            4.320/1964, a Lei de Responsabilidade Fiscal, a Lei de Acesso à Informação e a LGPD.
+            <strong>Como trabalhamos:</strong> todo número publicado traz o link direto para conferência no documento
+            oficial da Prefeitura, da Câmara Municipal, do Tribunal de Contas (TCE-SP) ou da Justiça Eleitoral, em
+            linguagem clara e com respeito à Lei de Acesso à Informação e à LGPD.
           </p>
           <p className="fg-footer__copy">
             © {new Date().getFullYear()} {PLATAFORMA.nome} · {PLATAFORMA.siteHost}

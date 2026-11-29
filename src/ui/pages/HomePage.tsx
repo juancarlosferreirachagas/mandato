@@ -28,7 +28,6 @@ import {
   TrendingUp,
   Users,
 } from 'lucide-react';
-import { StatusBanco } from '../components/StatusFontes';
 import { despesasRepository, type DespesaPorArea } from '@/repositories/despesasRepository';
 import {
   DECRETOS_ORCAMENTARIOS_AUDITADOS,
@@ -43,6 +42,7 @@ import {
   QTD_LEIS_SANCIONADAS,
 } from '@/domain/plataforma';
 import { useAsync } from '../hooks/useAsync';
+import { useNavegarDePainel } from '../hooks/useVoltarInteligente';
 import { ErrorBox } from '../components/common';
 import { BarraHorizontal } from '../components/Graficos';
 import { GraficoAreaMensal, GraficoRoscaAreas } from '../components/GraficosModernos';
@@ -132,6 +132,7 @@ function SkeletonSecoes() {
 
 export function HomePage() {
   const nav = useNavigate();
+  const navegarDePainel = useNavegarDePainel();
   const [q, setQ] = useState('');
   const [anoHome, setAnoHome] = useState<AnoHome>(2026);
   const [areaSelecionada, setAreaSelecionada] = useState<DespesaPorArea | null>(null);
@@ -176,13 +177,10 @@ export function HomePage() {
       <section className="fg-hero" aria-labelledby="hero-titulo">
         <div className="fg-hero-split">
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span className="fg-hero__eyebrow">
-                <span className="fg-hero__dot" />
-                Dados oficiais de {PLATAFORMA.municipio}
-              </span>
-              <StatusBanco />
-            </div>
+            <span className="fg-hero__eyebrow">
+              <span className="fg-hero__dot" />
+              Dados públicos de {PLATAFORMA.municipio}
+            </span>
 
             <h1 id="hero-titulo" className="fg-hero__title">
               Para onde vai o dinheiro público de <span>{PLATAFORMA.municipio}</span>?
@@ -536,13 +534,13 @@ export function HomePage() {
                 </a>
                 <BotoesVerificacaoDecreto numeroDecreto={decretoRaioX.numeroDecreto} tamanho="sm" />
               </div>
-              <Link
-                to={`/decretos?decreto=${encodeURIComponent(decretoRaioX.id)}`}
+              <button
+                type="button"
                 className="fg-btn fg-btn--primary fg-btn--sm"
-                onClick={() => setDecretoRaioX(null)}
+                onClick={() => navegarDePainel(`/decretos?decreto=${encodeURIComponent(decretoRaioX.id)}`, () => setDecretoRaioX(null))}
               >
                 <span>Ver auditoria completa →</span>
-              </Link>
+              </button>
             </>
           ) : undefined
         }
@@ -598,11 +596,11 @@ export function HomePage() {
       <p className="fg-footer-note">
         <ShieldCheck size={16} aria-hidden />
         <span>
-          <strong>Como confiar nos números:</strong> tudo vem de bases públicas oficiais — TCE-SP (Audesp até Set/2026),
-          Diário Oficial do Executivo ({QTD_DIARIOS_EXECUTIVO} edições validadas com SHA-256), Diário Oficial do
-          Legislativo ({QTD_DIARIOS_LEGISLATIVO} edições da Câmara) e TSE.{' '}
+          <strong>Como confiar nos números:</strong> tudo vem de documentos públicos oficiais — Portal da Transparência
+          e Tribunal de Contas (TCE-SP), Diário Oficial do Executivo ({QTD_DIARIOS_EXECUTIVO} edições), Diário Oficial
+          da Câmara ({QTD_DIARIOS_LEGISLATIVO} edições) e Justiça Eleitoral.{' '}
           <Link to="/fontes" className="fg-link">
-            Ver as fontes →
+            Ver fontes e método →
           </Link>
         </span>
       </p>

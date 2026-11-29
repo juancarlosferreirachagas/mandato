@@ -23,8 +23,7 @@ import {
   type LeiMunicipalSancionadaReal,
 } from './diariosCatalogoReal';
 import { DECRETOS_ORCAMENTARIOS_AUDITADOS, type DecretoOrcamentarioAuditado } from './decretosOrcamentarios';
-import { SNAPSHOT_TCE_GUARULHOS_2026 } from '@/database/contingenciaOficialGuarulhos';
-import { SNAPSHOT_TCE_GUARULHOS_2025 } from '@/database/contingenciaOficialGuarulhos2025';
+import { RESUMO_RAPIDO_TCE } from '@/database/resumoRapidoTce';
 
 export interface FornecedorPontaResumo {
   chave: string;
@@ -143,10 +142,9 @@ let cacheDiasCruzados: DiaCruzadoExecutivoLegislativo[] | null = null;
 export function obterTrilhasQuebraCabeca(): TrilhaQuebraCabecaArea[] {
   if (cacheTrilhas) return cacheTrilhas;
 
-  const areas25 = SNAPSHOT_TCE_GUARULHOS_2025.despesas.porArea as any[];
-  const areas26 = SNAPSHOT_TCE_GUARULHOS_2026.despesas.porArea as any[];
-  const creds25 = SNAPSHOT_TCE_GUARULHOS_2025.despesas.credores as any[];
-  const creds26 = SNAPSHOT_TCE_GUARULHOS_2026.despesas.credores as any[];
+  const areas25 = RESUMO_RAPIDO_TCE.porArea2025 as any[];
+  const areas26 = RESUMO_RAPIDO_TCE.porArea2026 as any[];
+  const topTodos = RESUMO_RAPIDO_TCE.topExternosConsolidado as any[];
 
   cacheTrilhas = CONFIG_TRILHAS.map((cfg) => {
     const a25 = areas25.find((a) => a.area === cfg.areaSnapshot);
@@ -155,43 +153,19 @@ export function obterTrilhasQuebraCabeca(): TrilhaQuebraCabecaArea[] {
     const pago2026 = Number(a26?.total_liquido ?? 0);
     const qtdPag = Number(a25?.qtd_pagamentos ?? 0) + Number(a26?.qtd_pagamentos ?? 0);
 
-    // Consolida principais fornecedores externos (não repasse interno) desta área
-    const mapaForn = new Map<string, FornecedorPontaResumo>();
-    for (const c of creds25) {
-      if (c.area !== cfg.areaSnapshot || c.repasse_interno) continue;
-      mapaForn.set(c.chave, {
+    // Principais fornecedores externos da área
+    const principaisFornecedores: FornecedorPontaResumo[] = topTodos
+      .filter((c) => c.area === cfg.areaSnapshot)
+      .slice(0, 4)
+      .map((c) => ({
         chave: c.chave,
         nome: c.credor,
         cnpj: c.cnpj_credor ?? null,
-        pago2025: c.total_liquido,
+        pago2025: 0,
         pago2026: 0,
         pagoTotal: c.total_liquido,
         qtdPagamentos: c.qtd,
-      });
-    }
-    for (const c of creds26) {
-      if (c.area !== cfg.areaSnapshot || c.repasse_interno) continue;
-      const at = mapaForn.get(c.chave);
-      if (!at) {
-        mapaForn.set(c.chave, {
-          chave: c.chave,
-          nome: c.credor,
-          cnpj: c.cnpj_credor ?? null,
-          pago2025: 0,
-          pago2026: c.total_liquido,
-          pagoTotal: c.total_liquido,
-          qtdPagamentos: c.qtd,
-        });
-      } else {
-        at.pago2026 = c.total_liquido;
-        at.pagoTotal = Math.round((at.pago2025 + c.total_liquido) * 100) / 100;
-        at.qtdPagamentos += c.qtd;
-      }
-    }
-
-    const principaisFornecedores = [...mapaForn.values()]
-      .sort((a, b) => b.pagoTotal - a.pagoTotal)
-      .slice(0, 4);
+      }));
 
     const leisRelacionadas = LEIS_MUNICIPAIS_SANCIONADAS_REAIS.filter(
       (l) => cfg.termosLeiProjeto.test(l.ementa) || cfg.termosLeiProjeto.test(l.autoria)

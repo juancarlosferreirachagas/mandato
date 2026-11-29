@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
+import { useFecharComVoltarMobile } from '../hooks/useVoltarInteligente';
 
 interface PainelRaioXProps {
   aberto: boolean;
@@ -43,6 +44,8 @@ export function PainelRaioX({
   rodape,
   children,
 }: PainelRaioXProps) {
+  useFecharComVoltarMobile(aberto, onFechar);
+
   useEffect(() => {
     if (!aberto) return;
 
@@ -84,10 +87,10 @@ export function PainelRaioX({
         >
           <motion.aside
             className="fg-sheet-panel"
-            initial={{ x: 40, y: 24, opacity: 0.92 }}
+            initial={{ x: 24, y: 18, opacity: 0 }}
             animate={{ x: 0, y: 0, opacity: 1 }}
-            exit={{ x: 32, y: 24, opacity: 0 }}
-            transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+            exit={{ x: 20, y: 16, opacity: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="fg-sheet-handle" aria-hidden>

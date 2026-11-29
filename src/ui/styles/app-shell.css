@@ -59,9 +59,7 @@ body.fg-lock { overflow: hidden; }
 }
 .fg-live-strip__link { white-space: nowrap; }
 @media (max-width: 767px) {
-  .fg-live-strip__sources,
-  .fg-live-strip__link--wide { display: none; }
-  .fg-live-strip__right { display: flex; }
+  .fg-live-strip { display: none !important; }
 }
 
 /* ---------- Cabeçalho ---------- */
@@ -2822,3 +2820,158 @@ a.fg-mini-chip:hover, button.fg-mini-chip:hover { border-color: var(--gru-blue);
 .fg-rf__rodape-dados { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 14px; font-size: 0.72rem; color: var(--fg-text-muted); }
 .fg-rf__atualizar { margin-left: auto; background: none; border: 0; padding: 4px 6px; color: var(--gru-blue); font-weight: 800; font-size: 0.74rem; text-decoration: underline; cursor: pointer; }
 .fg-badge--red { background: var(--gru-red-soft); color: var(--gru-red-dark); border: 1px solid #f3c6c4; }
+
+/* ==========================================================================
+   REFINAMENTO SÊNIOR DE UI/UX, ACESSIBILIDADE MOBILE & TRANSIÇÕES SUAVES (60FPS)
+   ========================================================================== */
+
+/* Entrada suave ao abrir páginas sem deslocamento brusco */
+@keyframes fg-page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fg-modal-enter {
+  from { opacity: 0; transform: translateY(14px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.main > * {
+  animation: fg-page-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Alinhamento limpo de ícones em botões, selos, abas e links (nunca esmagam em 360px) */
+.fg-btn svg,
+.fg-badge svg,
+.fg-tag svg,
+.fg-pill svg,
+.fg-chip-link svg,
+.fg-link-inline svg,
+.fg-link-btn svg,
+.fg-hub-tab svg {
+  flex-shrink: 0;
+}
+
+/* Botão Voltar acessível com alvo de toque confortável (42px+) e retorno ao ponto exato */
+.fg-btn--back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 8px 15px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--gru-blue);
+  border: 1.5px solid #cbd5e1;
+  font-weight: 800;
+  font-size: 0.85rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.fg-btn--back:hover {
+  background: var(--gru-blue-soft);
+  border-color: var(--gru-blue);
+  box-shadow: 0 4px 12px rgba(22, 43, 77, 0.08);
+}
+.fg-btn--back:active {
+  transform: scale(0.97);
+}
+
+/* Transições suaves e feedback tátil em todos os cards clicáveis */
+.fg-area-card,
+.fg-clean-card,
+.fg-quick__item,
+.fg-audit-pro__card,
+.fg-modal__item,
+.politico-card,
+.fg-card {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.fg-area-card:hover,
+.fg-clean-card:hover,
+.politico-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(22, 43, 77, 0.09);
+}
+
+.fg-area-card:active,
+.fg-quick__item:active,
+.fg-audit-pro__card:active,
+.fg-modal__item:active,
+.politico-card:active,
+.fg-hbar-btn:active,
+.fg-btn:active,
+.fg-pill:active {
+  transform: scale(0.988);
+}
+
+.fg-hbar-btn {
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 10px;
+  transition: background-color 0.16s ease, transform 0.16s ease;
+}
+.fg-hbar-btn:hover {
+  background-color: #f8fafc;
+}
+
+/* Contraste e legibilidade aprimorada para leitura sem cansaço visual */
+.fg-sub,
+.fg-cell-sub,
+.fg-quick__desc,
+.fg-fonte__desc {
+  color: #475569;
+  line-height: 1.52;
+}
+
+.fg-clean-card__summary-box {
+  font-size: 0.86rem;
+  color: #1e293b;
+  line-height: 1.56;
+}
+
+/* Modais como Bottom-Sheet fluido no celular + alvos de toque de 42px+ */
+.fg-modal__dialog {
+  animation: fg-modal-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fg-sheet-close,
+.fg-modal__close {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.fg-sheet-close:active,
+.fg-modal__close:active {
+  transform: scale(0.93);
+}
+
+@media (max-width: 639px) {
+  .fg-modal {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .fg-modal__dialog {
+    max-width: 100%;
+    max-height: 92dvh;
+    border-radius: 20px 20px 0 0;
+    border-bottom: 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .fg-modal__dialog--pdf {
+    height: 92dvh;
+  }
+  .fg-pill {
+    min-height: 38px;
+    padding: 7px 13px;
+  }
+  .fg-rf-trigger {
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+  .fg-detail-head .fg-btn--back {
+    width: 100%;
+    justify-content: center;
+  }
+}

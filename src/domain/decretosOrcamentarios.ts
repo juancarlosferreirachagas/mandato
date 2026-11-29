@@ -14,10 +14,7 @@
  * ============================================================================
  */
 
-import {
-  ACERVO_DIARIOS_REAIS,
-  CATALOGO_DECRETOS_SUPLEMENTARES_REAIS,
-} from './diariosCatalogoReal';
+import { CONTADORES_OFICIAIS } from '@/database/contadoresOficiais';
 
 export type TipoOrigemRecursoDecreto =
   | 'ANULACAO_DOTACAO'       // Art. 43, § 1º, III - Redução/Anulação de dotação orçamentária
@@ -77,22 +74,6 @@ export interface EdicaoDiarioExtraido {
   destaquesEdicao: string[];
   urlPortalDom: string;
 }
-
-/**
- * Converte as edições reais extraídas de `ACERVO_DIARIOS_REAIS` para exibição
- * imediata e compatibilidade com os componentes de auditoria.
- */
-export const DIARIOS_OFICIAIS_EXTRAIDOS: EdicaoDiarioExtraido[] = ACERVO_DIARIOS_REAIS.slice(0, 30).map((e) => ({
-  id: e.id,
-  numeroEdicao: `DOM-GRU Código #${e.codigoDom} (${e.dataBr})`,
-  dataPublicacao: e.dataPublicacao,
-  caderno: e.cadernos.map((c) => c.rotulo).join(' · '),
-  totalPaginas: e.totalPaginas,
-  atosExtraidos: e.qtdCadernos,
-  checksumArquivo: e.pdfPrincipalUrl.split('/').pop() ?? e.id,
-  destaquesEdicao: e.cadernos.map((c) => `Caderno Oficial: ${c.rotulo} (${c.paginas} págs.) — PDF Original Verificado`),
-  urlPortalDom: e.pdfPrincipalUrl,
-}));
 
 /**
  * Dossiê de Decretos Orçamentários Reais extraídos do Diário Oficial do Município de Guarulhos,
@@ -535,24 +516,16 @@ export function calcularResumoDecretos(lista: DecretoOrcamentarioAuditado[]) {
     .filter((d) => d.tipoOrigem === 'REMANEJAMENTO_INTERNO')
     .reduce((acc, d) => acc + d.valorTotal, 0);
 
-  const totalCatalogo262 = CATALOGO_DECRETOS_SUPLEMENTARES_REAIS.reduce((acc, d) => acc + d.valor, 0);
-  const totalCatalogo2026 = CATALOGO_DECRETOS_SUPLEMENTARES_REAIS
-    .filter((d) => d.ano === 2026)
-    .reduce((acc, d) => acc + d.valor, 0);
-  const totalCatalogo2025 = CATALOGO_DECRETOS_SUPLEMENTARES_REAIS
-    .filter((d) => d.ano === 2025)
-    .reduce((acc, d) => acc + d.valor, 0);
-
   return {
     quantidadeDecretos: lista.length,
     totalMovimentado,
     porAnulacao,
     porExcessoOuSuperavit,
     porRemanejamentoIntra,
-    qtdCatalogoTotal: CATALOGO_DECRETOS_SUPLEMENTARES_REAIS.length,
-    totalCatalogo262,
-    totalCatalogo2026,
-    totalCatalogo2025,
-    qtdDiariosExtraidos: ACERVO_DIARIOS_REAIS.length,
+    qtdCatalogoTotal: CONTADORES_OFICIAIS.qtdDecretos,
+    totalCatalogo262: CONTADORES_OFICIAIS.somaTotalDecretos,
+    totalCatalogo2026: CONTADORES_OFICIAIS.somaDecretos2026,
+    totalCatalogo2025: CONTADORES_OFICIAIS.somaDecretos2025,
+    qtdDiariosExtraidos: CONTADORES_OFICIAIS.qtdDiariosExecutivo,
   };
 }

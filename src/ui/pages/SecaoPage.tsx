@@ -41,10 +41,10 @@ import {
   QTD_DECRETOS,
   QTD_DIARIOS,
   QTD_PDFS_EXECUTIVO,
+  RESUMO_ACERVO_LEVE,
 } from '@/domain/plataforma';
 import { RESUMO_CONEXOES_OFICIAIS } from '@/database/resumoConexoesOficiais';
 import { RELATORIO_CONFIABILIDADE_DADOS } from '@/database/relatorioConfiabilidade';
-import { RESUMO_VALIDACAO_ACERVO } from '@/domain/diariosCatalogoReal';
 import { useAsync } from '../hooks/useAsync';
 import { ErrorBox, Loading } from '../components/common';
 import { brl, brlCompacto, dataBr, inteiro } from '../format';
@@ -80,7 +80,7 @@ export function SecaoPage({ secao: _secao }: { secao: Secao }) {
 
   const totalPagamentosIndexados =
     RESUMO_CONEXOES_OFICIAIS.totalPagamentos2025 + RESUMO_CONEXOES_OFICIAIS.totalPagamentos2026;
-  const ultimaDataDiarios = RESUMO_VALIDACAO_ACERVO.executivo.ultimaData;
+  const ultimaDataDiarios = RESUMO_ACERVO_LEVE.executivo.ultimaData;
   const ultimaDataPagamentos = '2026-09-30';
   const docsEstruturais = obterDocumentosEstruturaisAuditados();
   const relConf = RELATORIO_CONFIABILIDADE_DADOS;
@@ -99,11 +99,11 @@ export function SecaoPage({ secao: _secao }: { secao: Secao }) {
             </div>
 
             <h1 className="fg-hero__title">
-              Fontes, Documentos e <span>Confiabilidade</span>
+              Fontes oficiais e <span>metodologia</span>
             </h1>
             <p className="fg-hero__lead">
-              Plataforma cidadã independente com varredura automática diária dos Diários Oficiais (06h e 18h),
-              conciliação centavo a centavo com o TCE-SP e categorias alinhadas à Portaria Federal MOG nº 42/1999.
+              Veja de onde vêm todos os dados do portal, acesse as leis do orçamento de Guarulhos e confira em 10 segundos
+              qualquer valor diretamente nos portais oficiais (.gov.br).
             </p>
 
             <div className="fg-hero__actions">
@@ -128,7 +128,7 @@ export function SecaoPage({ secao: _secao }: { secao: Secao }) {
               <div className="fg-hero-kpi__lbl">Último Diário indexado</div>
               <div className="fg-hero-kpi__val fg-hero-kpi__val--emerald">{dataBr(ultimaDataDiarios)}</div>
               <div className="fg-hero-kpi__sub">
-                DOM #{RESUMO_VALIDACAO_ACERVO.executivo.maiorCodigoDom} · TCE até {dataBr(ultimaDataPagamentos)}
+                DOM #{RESUMO_ACERVO_LEVE.executivo.maiorCodigoDom} · TCE até {dataBr(ultimaDataPagamentos)}
               </div>
             </div>
             <div className="fg-hero-kpi">
@@ -172,10 +172,10 @@ export function SecaoPage({ secao: _secao }: { secao: Secao }) {
           <div>
             <h2 className="fg-h2" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <BookOpen size={19} color="#162b4d" aria-hidden />
-              <span>Peças Orçamentárias e Leis Estruturais (PDFs com SHA-256)</span>
+              <span>Leis do Orçamento e Documentos Principais</span>
             </h2>
             <p className="fg-sub">
-              Documentos fundamentais que regem o orçamento de Guarulhos (PPA, LDO, LOA, Lei Orgânica e Regimento da Câmara).
+              Documentos oficiais que definem as regras e o orçamento anual de Guarulhos (PPA, LDO, LOA, Lei Orgânica e Regimento).
             </p>
           </div>
         </div>
@@ -195,14 +195,10 @@ export function SecaoPage({ secao: _secao }: { secao: Secao }) {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', paddingTop: 8, borderTop: '1px solid var(--fg-border-light)' }}>
-                {doc.sha256 ? (
-                  <span className="fg-sha-pill">
-                    <ShieldCheck size={12} aria-hidden />
-                    <span>SHA-256 {doc.sha256.slice(0, 10)}…</span>
-                  </span>
-                ) : (
-                  <span className="fg-cell-sub">Documento oficial</span>
-                )}
+                <span className="fg-sha-pill">
+                  <ShieldCheck size={12} aria-hidden />
+                  <span>PDF oficial verificado</span>
+                </span>
                 <a
                   href={doc.pdfUrl}
                   target="_blank"

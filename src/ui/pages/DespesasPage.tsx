@@ -35,8 +35,8 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { StatusBanco } from '../components/StatusFontes';
 import { PaginacaoModerna } from '../components/PaginacaoModerna';
+import { useFecharComVoltarMobile } from '../hooks/useVoltarInteligente';
 import { PainelRaioX } from '../components/PainelRaioX';
 import { RaioXEmpresaSheet } from '../components/RaioXEmpresaSheet';
 import { BotaoReceitaFederal, ReceitaFederalDrawer } from '../components/ReceitaFederalDrawer';
@@ -137,6 +137,7 @@ export function DespesasPage() {
   const [raioXChave, setRaioXChave] = useState<string | null>(null);
   const [atoSelecionado, setAtoSelecionado] = useState<ConexaoEmpresaDom | null>(null);
   const [rfAlvo, setRfAlvo] = useState<{ cnpj: string; nome?: string } | null>(null);
+  useFecharComVoltarMobile(Boolean(pdfPreview), () => setPdfPreview(null));
 
   useEffect(() => {
     if (!pdfPreview) return;
@@ -480,13 +481,10 @@ export function DespesasPage() {
       <header className="fg-hero" style={{ marginBottom: 16, padding: '22px 24px' }}>
         <div className="fg-hero-split">
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span className="fg-hero__eyebrow">
-                <span className="fg-hero__dot" />
-                Base integral · TCE-SP + {QTD_PDFS_EXECUTIVO} PDFs do Diário Oficial
-              </span>
-              <StatusBanco />
-            </div>
+            <span className="fg-hero__eyebrow">
+              <span className="fg-hero__dot" />
+              Pagamentos e contratos · {QTD_PDFS_EXECUTIVO} PDFs oficiais
+            </span>
 
             <h1 className="fg-hero__title" style={{ marginTop: 8, marginBottom: 6 }}>
               Empresas, pagamentos e <span>conexões oficiais</span>
@@ -969,7 +967,7 @@ export function DespesasPage() {
                 Conexões encontradas: <strong>{inteiro(conexoesFiltradas.length)}</strong>
               </span>
               <span className="fg-cell-sub">
-                Cruzamento exato por CNPJ (14 dígitos) · PDF + SHA-256 + TCE-SP
+                Cruzamento pelo CNPJ completo nos PDFs oficiais
               </span>
             </div>
           </div>

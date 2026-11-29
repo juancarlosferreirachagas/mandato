@@ -1,6 +1,6 @@
 import { db } from '@/database/client';
 import { ELEITOS_GUARULHOS_TSE_2024 } from '@/database/contingenciaPoliticosGuarulhos';
-import { ATOS_LEGISLATIVOS_RECENTES, LEIS_MUNICIPAIS_SANCIONADAS_REAIS } from '@/domain/diariosCatalogoReal';
+import { ATOS_LEGISLATIVOS_LEVES, LEIS_MUNICIPAIS_LEVES } from '@/database/indiceLeisContratosLeve';
 
 /**
  * Consultas das abas do perfil. Sempre filtram por pessoa via mandato/pessoa_id.
@@ -79,7 +79,7 @@ export function obterAtosMunicipaisDoRepresentante(pessoaId: string): LinhaAba[]
 
   const resultados: LinhaAba[] = [];
 
-  for (const lei of LEIS_MUNICIPAIS_SANCIONADAS_REAIS) {
+  for (const lei of LEIS_MUNICIPAIS_LEVES) {
     const autNorm = semAcento(lei.autoria);
     if (padroes.some((re) => re.test(autNorm))) {
       resultados.push({
@@ -95,8 +95,8 @@ export function obterAtosMunicipaisDoRepresentante(pessoaId: string): LinhaAba[]
   }
 
   if (eleito.cargoCodigo === 'vereador') {
-    for (let i = 0; i < ATOS_LEGISLATIVOS_RECENTES.length; i++) {
-      const ato = ATOS_LEGISLATIVOS_RECENTES[i];
+    for (let i = 0; i < ATOS_LEGISLATIVOS_LEVES.length; i++) {
+      const ato = ATOS_LEGISLATIVOS_LEVES[i];
       const resNorm = semAcento(`${ato.titulo} ${ato.resumo}`);
       if (padroes.some((re) => re.test(resNorm))) {
         resultados.push({
