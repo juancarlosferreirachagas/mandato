@@ -1,0 +1,56 @@
+name: Atualização Automática Oficial (DOM + DOL + Validação)
+
+on:
+  schedule:
+    # Executa automaticamente 2x por dia: 06:00 e 18:00 (horário de Brasília, UTC-3)
+    - cron: '0 9,21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sincronizar-fontes-oficiais:
+    name: Buscar novos Diários, extrair atos e validar build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Clonar repositório
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Sincronizar novos Diários Oficiais (DOM-GRU e DOL-CMG)
+        run: node scripts/atualizar-acervo-incremental.cjs --ci
+
+      - name: Verificar se houve novas publicações oficiais
+        id: diff_check
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "mudou=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "mudou=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validar tipagem TypeScript e Build Vite (Quality Gate)
+        if: steps.diff_check.outputs.mudou == 'true'
+        run: npm run build
+
+      - name: Publicar atualização na branch main (dispara deploy na Vercel)
+        if: steps.diff_check.outputs.mudou == 'true'
+        run: |
+          git config user.name "Fiscaliza Guarulhos AutoSync"
+          git config user.email "juancarlosferreirachagas@users.noreply.github.com"
+          git add src/domain/diariosCatalogoReal.ts public/dados/conexoes-empresas-dom.json src/database/resumoConexoesOficiais.ts
+          git commit -m "chore(autosync): novos diarios oficiais, decretos e conexoes validados com SHA-256"
+          git push origin HEAD:main

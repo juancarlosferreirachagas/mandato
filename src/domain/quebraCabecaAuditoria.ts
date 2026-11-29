@@ -87,7 +87,7 @@ const CONFIG_TRILHAS: ConfigTrilha[] = [
     resumoCidadao: 'Hospitais municipais (HMU, HMPB, HMCA), UPAs 24h, UBSs, medicamentos e contratos de gestão em saúde.',
     filtroDespesas: 'HOSPITAL',
     termosLeiProjeto: /sa[úu]de|hospital|obst[ée]trica|parto|m[ée]dic|enferm|sus|vacina|farm[áa]cia|upa|ubs|autismo|defici[êe]ncia/i,
-    termosDecretoTrecho: /0791\.|30001|3100000|sa[úu]de|1111\.202/i,
+    termosDecretoTrecho: /0791\.|secretaria da sa[úu]de|sa[úu]de|1111\.202/i,
     idsDecretosAuditados: ['dec-44655-2026', 'dec-44629-2026', 'dec-44591-2026'],
   },
   {
@@ -95,36 +95,45 @@ const CONFIG_TRILHAS: ConfigTrilha[] = [
     areaSnapshot: 'Educação & Creches',
     resumoCidadao: 'Escolas da Prefeitura (EPGs), creches parceiras, alimentação escolar (merenda), uniformes e folha FUNDEB.',
     filtroDespesas: 'EDUCACAO',
-    termosLeiProjeto: /educa[çc][ãa]o|escola|alfabetiza[çc][ãa]o|leia\+|creche|ensino|estudante|professor|magist[ée]rio|merenda/i,
-    termosDecretoTrecho: /0810\.|261000|220000|alimenta[çc][ãa]o escolar|ensino|1118\.202/i,
+    termosLeiProjeto: /educa[çc][ãa]o|escola|alfabetiza[çc][ãa]o|leia|creche|ensino|estudante|professor|magist[ée]rio|merenda/i,
+    termosDecretoTrecho: /0810\.|secretaria de educa[çc][ãa]o|alimenta[çc][ãa]o escolar|ensino|1118\.202/i,
     idsDecretosAuditados: ['dec-44681-2026'],
   },
   {
     id: 'zeladoria-obras',
-    areaSnapshot: 'Limpeza Urbana, Obras & Bairros',
-    resumoCidadao: 'Coleta de lixo, varrição, iluminação pública, drenagem, pavimentação, meio ambiente e proteção animal.',
+    areaSnapshot: 'Urbanismo, Obras & Limpeza Urbana',
+    resumoCidadao: 'Coleta de lixo, varrição, iluminação pública (PPP), drenagem, pavimentação, meio ambiente e proteção animal.',
     filtroDespesas: 'SANEAMENTO',
     termosLeiProjeto: /urbana|obras|limpeza|res[íi]duos|ambiental|animal|ilumina[çc][ãa]o|habita[çc][ãa]o|moradia|pra[çc]a|bairro/i,
-    termosDecretoTrecho: /3710\.|1810\.|15452|infraestrutura urbana|prote[çc][ãa]o animal|saneamento/i,
+    termosDecretoTrecho: /3710\.|1810\.|0910\.|obras e infraestrutura|zeladoria|prote[çc][ãa]o animal|saneamento/i,
     idsDecretosAuditados: ['dec-44607-2026', 'dec-44513-2026'],
   },
   {
     id: 'transporte',
-    areaSnapshot: 'Transporte & Trânsito',
-    resumoCidadao: 'Subsídio tarifário de ônibus, corredores viários, sinalização e fiscalização eletrônica de trânsito (FMTT).',
+    areaSnapshot: 'Transporte & Mobilidade Urbana',
+    resumoCidadao: 'Subsídio tarifário de ônibus, corredores viários, sinalização e fiscalização eletrônica de trânsito.',
     filtroDespesas: 'VIACAO',
     termosLeiProjeto: /transporte|tr[âa]nsito|vi[áa]ria|ve[íi]culo|[ôo]nibus|mobilidade|condutor|estacionamento/i,
-    termosDecretoTrecho: /1091\.|4000001|fmtt|fiscaliza[çc][ãa]o vi[áa]ria|transporte|1124\.202/i,
+    termosDecretoTrecho: /1091\.|1010\.|transporte e mobilidade|fiscaliza[çc][ãa]o vi[áa]ria|1124\.202/i,
     idsDecretosAuditados: ['dec-44643-2026'],
   },
   {
-    id: 'administracao-precatorios',
-    areaSnapshot: 'Administração, Finanças & Legislativo',
-    resumoCidadao: 'Gestão das secretarias, Câmara Municipal, precatórios judiciais (TJSP), dívida pública, esporte e segurança.',
+    id: 'divida-precatorios',
+    areaSnapshot: 'Dívida Pública, Encargos & Precatórios',
+    resumoCidadao: 'Precatórios judiciais (TJSP), parcelamentos previdenciários (INSS/PGFN) e amortização de financiamentos.',
     filtroDespesas: 'TRIBUNAL',
-    termosLeiProjeto: /servidor|carreira|sal[áa]rio|guarda|seguran[çc]a|or[çc]ament|tribut|administra|esport/i,
-    termosDecretoTrecho: /8010\.|1410\.|3610\.|1710\.|precat[óo]rios|senten[çc]as|esport/i,
-    idsDecretosAuditados: ['dec-44622-2026', 'dec-44614-2026'],
+    termosLeiProjeto: /or[çc]ament|cr[ée]dito|tribut|d[íi]vida|precat[óo]rio|financiamento/i,
+    termosDecretoTrecho: /8010\.|encargos gerais e precat[óo]rios|precat[óo]rios|senten[çc]as/i,
+    idsDecretosAuditados: ['dec-44622-2026'],
+  },
+  {
+    id: 'administracao-gestao',
+    areaSnapshot: 'Administração, Gestão & Tecnologia',
+    resumoCidadao: 'Folha centralizada (Secretaria de Gestão), vale-alimentação dos servidores, tecnologia e sistemas.',
+    filtroDespesas: 'SODEXO',
+    termosLeiProjeto: /servidor|carreira|sal[áa]rio|gest[ãa]o|tecnologia|administra/i,
+    termosDecretoTrecho: /1710\.|1110\.|3610\.|ci[êe]ncia, tecnologia|gest[ãa]o e recursos humanos/i,
+    idsDecretosAuditados: ['dec-44614-2026'],
   },
 ];
 
@@ -196,7 +205,9 @@ export function obterTrilhasQuebraCabeca(): TrilhaQuebraCabecaArea[] {
       cfg.idsDecretosAuditados.includes(d.id)
     );
 
-    const decsCat = CATALOGO_DECRETOS_SUPLEMENTARES_REAIS.filter((d) => cfg.termosDecretoTrecho.test(d.trecho));
+    const decsCat = CATALOGO_DECRETOS_SUPLEMENTARES_REAIS.filter((d) =>
+      cfg.termosDecretoTrecho.test(`${d.orgaoDestino ?? ''} ${d.trecho} ${d.textoIntegral ?? ''}`)
+    );
     const somaDecsCat = decsCat.reduce((s, d) => s + d.valor, 0);
 
     return {

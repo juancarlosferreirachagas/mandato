@@ -154,7 +154,7 @@ export async function carregarCredoresCompletos(): Promise<CredorIntegral[]> {
 
           const t25 = Number(it.t25 || 0);
           const t26 = Number(it.t26 || 0);
-          const area = it.a ?? 'Administração, Finanças & Legislativo';
+          const area = it.a ?? 'Administração, Gestão & Tecnologia';
           const mod = it.ml ?? null;
           const contratosRef: string[] = Array.isArray(it.cr) ? it.cr : [];
 

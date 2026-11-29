@@ -25,19 +25,11 @@ import {
   YAxis,
 } from 'recharts';
 import type { DespesaPorArea, PontoMensal } from '@/repositories/despesasRepository';
+import { CORES_CATEGORIAS_GRAFICO } from '@/domain/categoriasOrcamento';
 import { PLATAFORMA } from '@/domain/plataforma';
 import { brl, brlCompacto, inteiro, mesAbrev, mesNome } from '../format';
 
-const CORES_AREAS = [
-  '#162b4d',
-  '#1e5fa8',
-  '#059669',
-  '#d97706',
-  '#7c3aed',
-  '#0891b2',
-  '#c5221f',
-  '#475569',
-];
+const CORES_AREAS = CORES_CATEGORIAS_GRAFICO;
 
 function formatarEixoY(v: number): string {
   if (Math.abs(v) >= 1_000_000_000) return `${(v / 1_000_000_000).toFixed(1).replace('.', ',')} bi`;

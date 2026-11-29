@@ -55,6 +55,7 @@ import { useAsync } from '../hooks/useAsync';
 import { ErrorBox, Loading } from '../components/common';
 import { brl, brlCompacto, dataBr, formatarCnpj, inteiro, nomeLegivel } from '../format';
 import { QTD_DECRETOS, QTD_PDFS_EXECUTIVO } from '@/domain/plataforma';
+import { NOMES_CATEGORIAS_OFICIAIS } from '@/domain/categoriasOrcamento';
 
 const MESES_NOMES = [
   { val: 1, label: 'Janeiro' },
@@ -71,16 +72,7 @@ const MESES_NOMES = [
   { val: 12, label: 'Dezembro' },
 ];
 
-const AREAS_OPCOES = [
-  'Saúde & Hospitais',
-  'Educação & Creches',
-  'Limpeza Urbana, Obras & Bairros',
-  'Transporte & Trânsito',
-  'Administração, Finanças & Legislativo',
-  'Previdência Municipal (IPREM)',
-  'Assistência Social & Cidadania',
-  'Segurança & Guarda Civil (GCM)',
-];
+const AREAS_OPCOES = NOMES_CATEGORIAS_OFICIAIS;
 
 const ATALHOS_AUDITORIA = [
   { label: 'Todos', q: '' },

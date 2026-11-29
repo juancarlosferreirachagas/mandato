@@ -1,11 +1,12 @@
 /**
  * ============================================================================
- * PÁGINA: FONTES E METODOLOGIA
+ * PÁGINA: FONTES, DOCUMENTOS ESTRUTURAIS E METODOLOGIA DE CONFIABILIDADE
  * Rota: /fontes (acessível pelo banner da Home e pelo menu "Mais")
  * ============================================================================
- * Lista todas as origens oficiais com links diretos (.gov.br / .leg.br),
- * data de atualização e totais indexados, guia prático de checagem em 10s,
- * regras de blindagem metodológica e nota editorial de responsabilidade.
+ * Lista as 8 origens oficiais (.gov.br / .leg.br), as peças orçamentárias
+ * estruturais (LOA 2026, PPA 2026–2029, LDO 2026/2027, Lei Orgânica e Regimento),
+ * o painel auditado de confiabilidade das 11 categorias (Portaria 42/1999),
+ * a rotina de sincronização automática diária e o guia de checagem em 10s.
  * ============================================================================
  */
 
@@ -14,10 +15,15 @@ import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowRightLeft,
+  ArrowUpRight,
+  BookOpen,
   CheckCircle2,
+  Clock,
   Database,
   ExternalLink,
+  FileCheck2,
   Info,
+  Layers,
   RefreshCw,
   Scale,
   ShieldCheck,
@@ -26,39 +32,40 @@ import { despesasRepository } from '@/repositories/despesasRepository';
 import { verificarFontesEmTempoReal } from '@/services/auditoriaTempoRealService';
 import {
   NOTA_EDITORIAL_TRANSPARENCIA,
+  obterDocumentosEstruturaisAuditados,
   ORIGENS_OFICIAIS_CATALOGADAS,
   URLS_VERIFICACAO_OFICIAL,
 } from '@/domain/fontesOficiais';
+import { CATEGORIAS_ORCAMENTO_OFICIAIS } from '@/domain/categoriasOrcamento';
 import {
   QTD_DECRETOS,
   QTD_DIARIOS,
-  QTD_DIARIOS_EXECUTIVO,
-  QTD_DIARIOS_LEGISLATIVO,
   QTD_PDFS_EXECUTIVO,
 } from '@/domain/plataforma';
 import { RESUMO_CONEXOES_OFICIAIS } from '@/database/resumoConexoesOficiais';
+import { RELATORIO_CONFIABILIDADE_DADOS } from '@/database/relatorioConfiabilidade';
 import { RESUMO_VALIDACAO_ACERVO } from '@/domain/diariosCatalogoReal';
 import { useAsync } from '../hooks/useAsync';
 import { ErrorBox, Loading } from '../components/common';
-import { dataBr, inteiro } from '../format';
+import { brl, brlCompacto, dataBr, inteiro } from '../format';
 import type { Secao } from '../navigation';
 
 const PASSOS_VERIFICACAO_10S = [
   {
-    titulo: '1. Copie o código oficial no card',
+    titulo: 'Copie o código oficial no card',
     texto: 'Em qualquer decreto, pagamento ou empresa, copie o nº do Decreto/SEI, o nº do Empenho ou o CNPJ.',
   },
   {
-    titulo: '2. Toque em "Conferir no .gov.br ↗"',
+    titulo: 'Toque em "Conferir no .gov.br ↗"',
     texto: 'Abra o portal oficial correspondente (DOM de Guarulhos, TCE-SP, PNCP ou CEIS/CNEP) em nova aba.',
   },
   {
-    titulo: '3. Cole na busca oficial e compare',
+    titulo: 'Cole na busca oficial e compare',
     texto: 'Confira data, valor, dotação e texto publicado diretamente no documento primário do órgão público.',
   },
   {
-    titulo: '4. Valide o PDF com SHA-256 (opcional)',
-    texto: 'Todas as edições do Diário Oficial trazem o hash criptográfico SHA-256 para provar que o PDF é idêntico ao original.',
+    titulo: 'Valide o PDF com SHA-256 (opcional)',
+    texto: 'Todas as edições do Diário Oficial trazem o hash criptográfico SHA-256 do PDF original baixado.',
   },
 ] as const;
 
@@ -75,6 +82,8 @@ export function SecaoPage({ secao: _secao }: { secao: Secao }) {
     RESUMO_CONEXOES_OFICIAIS.totalPagamentos2025 + RESUMO_CONEXOES_OFICIAIS.totalPagamentos2026;
   const ultimaDataDiarios = RESUMO_VALIDACAO_ACERVO.executivo.ultimaData;
   const ultimaDataPagamentos = '2026-09-30';
+  const docsEstruturais = obterDocumentosEstruturaisAuditados();
+  const relConf = RELATORIO_CONFIABILIDADE_DADOS;
 
   return (
     <div className="fg-page-container">
@@ -82,17 +91,19 @@ export function SecaoPage({ secao: _secao }: { secao: Secao }) {
       <header className="fg-hero" style={{ marginBottom: 18 }}>
         <div className="fg-hero-split">
           <div>
-            <span className="fg-hero__eyebrow">
-              <span className="fg-hero__dot" />
-              Transparência Ativa · Dados Públicos Auditáveis
-            </span>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <span className="fg-hero__eyebrow">
+                <span className="fg-hero__dot" />
+                Transparência Ativa · Sincronização Automática Diária
+              </span>
+            </div>
 
             <h1 className="fg-hero__title">
-              Fontes Oficiais e <span>Metodologia</span>
+              Fontes, Documentos e <span>Confiabilidade</span>
             </h1>
             <p className="fg-hero__lead">
-              O Fiscaliza Guarulhos é uma plataforma cidadã independente. Nenhum número é estimado manualmente: tudo vem
-              de bases abertas oficiais e traz link direto para conferência na origem.
+              Plataforma cidadã independente com varredura automática diária dos Diários Oficiais (06h e 18h),
+              conciliação centavo a centavo com o TCE-SP e categorias alinhadas à Portaria Federal MOG nº 42/1999.
             </p>
 
             <div className="fg-hero__actions">
@@ -114,9 +125,11 @@ export function SecaoPage({ secao: _secao }: { secao: Secao }) {
 
           <div className="fg-hero-kpis">
             <div className="fg-hero-kpi">
-              <div className="fg-hero-kpi__lbl">Última atualização</div>
+              <div className="fg-hero-kpi__lbl">Último Diário indexado</div>
               <div className="fg-hero-kpi__val fg-hero-kpi__val--emerald">{dataBr(ultimaDataDiarios)}</div>
-              <div className="fg-hero-kpi__sub">DOM/DOL · TCE-SP até {dataBr(ultimaDataPagamentos)}</div>
+              <div className="fg-hero-kpi__sub">
+                DOM #{RESUMO_VALIDACAO_ACERVO.executivo.maiorCodigoDom} · TCE até {dataBr(ultimaDataPagamentos)}
+              </div>
             </div>
             <div className="fg-hero-kpi">
               <div className="fg-hero-kpi__lbl">Pagamentos indexados</div>
@@ -128,14 +141,14 @@ export function SecaoPage({ secao: _secao }: { secao: Secao }) {
             <div className="fg-hero-kpi">
               <div className="fg-hero-kpi__lbl">Decretos auditados</div>
               <div className="fg-hero-kpi__val fg-hero-kpi__val--sky">{inteiro(QTD_DECRETOS)}</div>
-              <div className="fg-hero-kpi__sub">Extraídos de {QTD_PDFS_EXECUTIVO} PDFs oficiais</div>
+              <div className="fg-hero-kpi__sub">Extraídos de {QTD_PDFS_EXECUTIVO} PDFs com SHA-256</div>
             </div>
             <div className="fg-hero-kpi">
-              <div className="fg-hero-kpi__lbl">Diários catalogados</div>
-              <div className="fg-hero-kpi__val">{inteiro(QTD_DIARIOS)}</div>
-              <div className="fg-hero-kpi__sub">
-                {QTD_DIARIOS_EXECUTIVO} Executivo · {QTD_DIARIOS_LEGISLATIVO} Legislativo
+              <div className="fg-hero-kpi__lbl">Confiabilidade de área</div>
+              <div className="fg-hero-kpi__val">
+                {relConf.coberturaClassificacao.percentualValorTotalRastreado.toLocaleString('pt-BR')}%
               </div>
+              <div className="fg-hero-kpi__sub">Rastreado · divergência R$ 0,00</div>
             </div>
           </div>
         </div>
@@ -153,38 +166,208 @@ export function SecaoPage({ secao: _secao }: { secao: Secao }) {
         </div>
       </section>
 
+      {/* Peças Orçamentárias e Diplomas Estruturais (PPA, LDO, LOA, Lei Orgânica e Regimento) */}
+      <section className="fg-section">
+        <div className="fg-section__head">
+          <div>
+            <h2 className="fg-h2" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <BookOpen size={19} color="#162b4d" aria-hidden />
+              <span>Peças Orçamentárias e Leis Estruturais (PDFs com SHA-256)</span>
+            </h2>
+            <p className="fg-sub">
+              Documentos fundamentais que regem o orçamento de Guarulhos (PPA, LDO, LOA, Lei Orgânica e Regimento da Câmara).
+            </p>
+          </div>
+        </div>
+
+        <div className="fg-grid-2">
+          {docsEstruturais.map((doc) => (
+            <article key={doc.id} className="fg-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10 }}>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <span className="fg-badge fg-badge--navy">{doc.sigla}</span>
+                  <span className="fg-cell-sub">{doc.dataBr}</span>
+                </div>
+                <h3 style={{ margin: '8px 0 4px', fontSize: '1rem', fontWeight: 800, color: '#09152b' }}>
+                  {doc.titulo}
+                </h3>
+                <p style={{ margin: 0, fontSize: '0.84rem', color: '#475569', lineHeight: 1.5 }}>{doc.descricao}</p>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', paddingTop: 8, borderTop: '1px solid var(--fg-border-light)' }}>
+                {doc.sha256 ? (
+                  <span className="fg-sha-pill">
+                    <ShieldCheck size={12} aria-hidden />
+                    <span>SHA-256 {doc.sha256.slice(0, 10)}…</span>
+                  </span>
+                ) : (
+                  <span className="fg-cell-sub">Documento oficial</span>
+                )}
+                <a
+                  href={doc.pdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="fg-btn fg-btn--primary fg-btn--sm"
+                >
+                  <FileCheck2 size={13} aria-hidden />
+                  <span>Abrir PDF oficial</span>
+                  <ArrowUpRight size={12} aria-hidden />
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* Painel de Confiabilidade e Organização das 11 Categorias (Portaria MOG nº 42/1999) */}
+      <section className="fg-section">
+        <div className="fg-card">
+          <div className="fg-section__head" style={{ marginBottom: 12 }}>
+            <div>
+              <h2 className="fg-h2" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Layers size={19} color="#1e5fa8" aria-hidden />
+                <span>Organização das {relConf.totalCategoriasOficiais} Categorias Oficiais e Auditoria de Confiabilidade</span>
+              </h2>
+              <p className="fg-sub">
+                Padronizadas pela <strong>{relConf.normaReferencia}</strong> e conciliadas centavo a centavo com os{' '}
+                <strong>{brl(relConf.conciliacaoFinanceira.totalConsolidado)}</strong> liquidados em 2025 e 2026.
+              </p>
+            </div>
+            <span className="fg-badge fg-badge--emerald">
+              <CheckCircle2 size={13} aria-hidden />
+              Divergência contábil: R$ 0,00
+            </span>
+          </div>
+
+          <div className="fg-kpis" style={{ marginBottom: 16 }}>
+            <div className="fg-kpi">
+              <div className="fg-kpi__label">Função Oficial TCE-SP + DOM</div>
+              <div className="fg-kpi__value">
+                {relConf.coberturaClassificacao.percentualValorFuncaoOficialTceEOgao.toLocaleString('pt-BR')}%
+              </div>
+              <div className="fg-kpi__hint">do valor total classificado direto na fonte</div>
+            </div>
+            <div className="fg-kpi">
+              <div className="fg-kpi__label">Rastreabilidade consolidada</div>
+              <div className="fg-kpi__value">
+                {relConf.coberturaClassificacao.percentualValorTotalRastreado.toLocaleString('pt-BR')}%
+              </div>
+              <div className="fg-kpi__hint">incluindo consórcios e hospitais de 2025</div>
+            </div>
+            <div className="fg-kpi">
+              <div className="fg-kpi__label">Conciliação 2025 (12 meses)</div>
+              <div className="fg-kpi__value">{brlCompacto(relConf.conciliacaoFinanceira.total2025)}</div>
+              <div className="fg-kpi__hint">{brl(relConf.conciliacaoFinanceira.total2025)}</div>
+            </div>
+            <div className="fg-kpi">
+              <div className="fg-kpi__label">Conciliação 2026 (Jan–Set)</div>
+              <div className="fg-kpi__value">{brlCompacto(relConf.conciliacaoFinanceira.total2026)}</div>
+              <div className="fg-kpi__hint">{brl(relConf.conciliacaoFinanceira.total2026)}</div>
+            </div>
+          </div>
+
+          <div className="fg-table-wrap">
+            <div className="fg-table-scroll">
+              <table className="fg-table fg-table--cards">
+                <thead>
+                  <tr>
+                    <th>Categoria Oficial no Portal</th>
+                    <th>Função Portaria 42/1999</th>
+                    <th className="num">Recebedores</th>
+                    <th className="num">Total 2025–2026</th>
+                    <th className="num">%</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {relConf.resumoCategoriasConsolidado.map((cat) => {
+                    const meta = CATEGORIAS_ORCAMENTO_OFICIAIS.find((c) => c.nome === cat.area);
+                    return (
+                      <tr key={cat.area}>
+                        <td data-label="Categoria">
+                          <Link
+                            to={`/despesas?ano=todos&area=${encodeURIComponent(cat.area)}`}
+                            className="fg-link"
+                            style={{ fontWeight: 800 }}
+                          >
+                            {cat.area}
+                          </Link>
+                        </td>
+                        <td data-label="Função oficial">
+                          <span className="fg-tag">{meta?.codigoFuncoes || 'Portaria 42/1999'}</span>
+                        </td>
+                        <td data-label="Recebedores" className="num" style={{ fontFamily: 'var(--font-mono)' }}>
+                          {inteiro(cat.qtdCredores)}
+                        </td>
+                        <td data-label="Total 2025–2026" className="num">
+                          <strong className="fg-money">{brlCompacto(cat.totalConsolidado)}</strong>
+                        </td>
+                        <td data-label="%" className="num" style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+                          {cat.percentual.toLocaleString('pt-BR')}%
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* Todas as Origens Oficiais com links externos */}
       <section className="fg-section">
         <div className="fg-section__head">
           <div>
-            <h2 className="fg-h2">Origens oficiais utilizadas</h2>
-            <p className="fg-sub">Toque em qualquer portal para abrir o sistema governamental oficial em nova aba.</p>
+            <h2 className="fg-h2">Origens oficiais e portais de conferência</h2>
+            <p className="fg-sub">Bases indexadas automaticamente e portais governamentais de auditoria complementar.</p>
           </div>
         </div>
 
         <div className="fg-grid-2">
           {ORIGENS_OFICIAIS_CATALOGADAS.map((orig) => (
-            <article key={orig.id} className="fg-card fg-fonte" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}>
+            <article
+              key={orig.id}
+              className="fg-card fg-fonte"
+              style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 12 }}
+            >
               <div>
                 <div className="fg-fonte__top">
                   <span className="fg-badge fg-badge--navy">
                     <Database size={12} aria-hidden />
                     {orig.sigla}
                   </span>
-                  <span className="fg-badge fg-badge--emerald">
+                  <span
+                    className={`fg-badge ${
+                      orig.statusIntegracao === 'INDEXADO_NA_BASE' ? 'fg-badge--emerald' : 'fg-badge--blue'
+                    }`}
+                  >
                     <CheckCircle2 size={12} aria-hidden />
-                    Esfera {orig.esfera}
+                    {orig.statusIntegracao === 'INDEXADO_NA_BASE'
+                      ? `Indexado · ${orig.esfera}`
+                      : `Conferência direta · ${orig.esfera}`}
                   </span>
                 </div>
 
-                <h3 className="fg-fonte__title" style={{ marginTop: 8 }}>{orig.nome}</h3>
-                <p className="fg-fonte__desc" style={{ marginTop: 6 }}>{orig.descricaoCurta}</p>
+                <h3 className="fg-fonte__title" style={{ marginTop: 8 }}>
+                  {orig.nome}
+                </h3>
+                <p className="fg-fonte__desc" style={{ marginTop: 6 }}>
+                  {orig.descricaoCurta}
+                </p>
                 <div className="fg-cell-sub" style={{ marginTop: 8, fontWeight: 700, color: '#1e5fa8' }}>
                   {orig.escopoIndexado}
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 8, borderTop: '1px solid var(--fg-border-light)' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 8,
+                  flexWrap: 'wrap',
+                  paddingTop: 8,
+                  borderTop: '1px solid var(--fg-border-light)',
+                }}
+              >
                 <a
                   href={orig.url}
                   target="_blank"
@@ -217,9 +400,9 @@ export function SecaoPage({ secao: _secao }: { secao: Secao }) {
             <a href={URLS_VERIFICACAO_OFICIAL.tseDivulgaCand} target="_blank" rel="noopener noreferrer" className="fg-link">
               DivulgaCandContas / TSE ↗
             </a>
-            , e a consulta cadastral sob demanda de sócios (QSA) e CNAEs utiliza o espelho público da Receita Federal via BrasilAPI com link direto ao{' '}
+            , e a consulta sob demanda de sócios (QSA) e CNAEs consulta a Receita Federal via BrasilAPI com atalho ao{' '}
             <a href={URLS_VERIFICACAO_OFICIAL.receitaCnpjOficial} target="_blank" rel="noopener noreferrer" className="fg-link">
-              Comprovante CNPJ .gov.br ↗
+              Cartão CNPJ .gov.br ↗
             </a>
             .
           </span>
@@ -241,7 +424,7 @@ export function SecaoPage({ secao: _secao }: { secao: Secao }) {
               <li key={p.titulo} className="fg-fx-step">
                 <span className="fg-fx-step__num">{idx + 1}</span>
                 <div>
-                  <strong>{p.titulo.replace(/^\d+\.\s*/, '')}</strong>
+                  <strong>{p.titulo}</strong>
                   <p>{p.texto}</p>
                 </div>
               </li>
@@ -277,46 +460,49 @@ export function SecaoPage({ secao: _secao }: { secao: Secao }) {
         </div>
       </section>
 
-      {/* Metodologia e Blindagem Técnica */}
+      {/* Rotina Automática + Blindagem Metodológica */}
       <section className="fg-section">
         <div className="fg-card">
           <div className="fg-section__head" style={{ marginBottom: 10 }}>
             <div>
               <h2 className="fg-h2" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Scale size={18} color="#162b4d" aria-hidden />
-                <span>Critérios metodológicos de auditoria</span>
+                <span>Atualização automática e blindagem metodológica</span>
               </h2>
             </div>
           </div>
 
           <div className="fg-grid-2">
             <div className="fg-sheet-item">
-              <strong>1. Separação entre folha/órgãos públicos e empresas externas</strong>
+              <strong style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <Clock size={14} color="#059669" aria-hidden />
+                <span>Robô diário de novos Diários Oficiais (06h e 18h)</span>
+              </strong>
               <p className="fg-sheet-item__text">
-                No TCE-SP, pagamentos de folha salarial e encargos aparecem em nome das próprias Secretarias, Câmara,
-                IPREM e INSS. Disponibilizamos um filtro dedicado para ocultar entes públicos e destacar fornecedores
-                privados e organizações sociais (OSs). Na Guarda Civil Municipal (GCM), a folha salarial é centralizada
-                na Secretaria de Gestão.
+                Um pipeline agendado verifica duas vezes ao dia o calendário do Executivo (DOM) e do Legislativo (DOL),
+                baixa apenas os PDFs inéditos, valida o hash <strong>SHA-256</strong>, extrai novos decretos, leis e
+                conexões de CNPJ e publica automaticamente na Vercel após passar pela checagem de build.
               </p>
             </div>
 
             <div className="fg-sheet-item">
-              <strong>2. Saldo líquido nos decretos (Art. 1º − Art. 2º)</strong>
+              <strong>Separação de folha, dívida e saldo líquido de decretos</strong>
               <p className="fg-sheet-item__text">
-                Muitas anulações do Art. 2º ocorrem para remanejar recursos entre ações da <strong>mesma</strong>{' '}
-                secretaria. Por isso, sempre mostramos lado a lado quanto cada pasta cedeu, quanto recebeu de volta no
-                Art. 1º e o <strong>Saldo Líquido</strong> real.
+                Separamos <strong>Dívida Pública e Precatórios</strong> e <strong>Poder Legislativo</strong> da
+                administração geral, incluímos filtro para ocultar folha/órgãos públicos nos rankings por área (com nota
+                específica para a GCM) e exibimos sempre o <strong>Saldo Líquido (Art. 1º − Art. 2º)</strong> nos
+                remanejamentos.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Histórico técnico recolhível para manter a tela limpa */}
+      {/* Histórico técnico recolhível */}
       <section className="fg-section">
         <details className="fg-card" style={{ padding: '14px 18px' }}>
           <summary style={{ cursor: 'pointer', fontWeight: 800, color: '#162b4d', fontSize: '0.96rem' }}>
-            Ver histórico de lotes mensais processados do TCE-SP ({coletas?.length ?? 20} cargas)
+            Ver histórico de lotes mensais do TCE-SP e Diários ({QTD_DIARIOS} diários · {coletas?.length ?? 20} lotes TCE)
           </summary>
 
           <div style={{ marginTop: 14 }}>

@@ -1,12 +1,15 @@
 import {
   ArrowUpRight,
   Bus,
+  Gavel,
   GraduationCap,
   Handshake,
   HardHat,
   HeartPulse,
   Info,
   Landmark,
+  Palette,
+  Receipt,
   Shield,
   Wallet,
 } from 'lucide-react';
@@ -25,10 +28,13 @@ export function IconeArea({ area, size = 20 }: { area: string; size?: number }) 
   const a = normalizar(area);
   if (a.includes('saude') || a.includes('hospital')) return <HeartPulse size={size} aria-hidden />;
   if (a.includes('educa') || a.includes('creche')) return <GraduationCap size={size} aria-hidden />;
-  if (a.includes('transport') || a.includes('transito')) return <Bus size={size} aria-hidden />;
-  if (a.includes('limpeza') || a.includes('obra')) return <HardHat size={size} aria-hidden />;
+  if (a.includes('transport') || a.includes('mobilidade')) return <Bus size={size} aria-hidden />;
+  if (a.includes('urbanismo') || a.includes('limpeza') || a.includes('obra')) return <HardHat size={size} aria-hidden />;
   if (a.includes('previden') || a.includes('iprem')) return <Wallet size={size} aria-hidden />;
-  if (a.includes('assistencia') || a.includes('cidadania')) return <Handshake size={size} aria-hidden />;
+  if (a.includes('divida') || a.includes('precatorio') || a.includes('encargos')) return <Receipt size={size} aria-hidden />;
+  if (a.includes('legislativo') || a.includes('camara')) return <Gavel size={size} aria-hidden />;
+  if (a.includes('cultura') || a.includes('esporte') || a.includes('lazer')) return <Palette size={size} aria-hidden />;
+  if (a.includes('assistencia') || a.includes('direitos') || a.includes('cidadania')) return <Handshake size={size} aria-hidden />;
   if (a.includes('seguranca') || a.includes('guarda')) return <Shield size={size} aria-hidden />;
   return <Landmark size={size} aria-hidden />;
 }

@@ -12,13 +12,13 @@ export interface ResumoModalidadeLicitacao {
 }
 
 export const RESUMO_CONEXOES_OFICIAIS = {
-  "geradoEm": "2026-11-28T23:31:23.661Z",
+  "geradoEm": "2026-11-29T00:06:31.444Z",
   "totalCredoresUnicos": 6741,
   "totalCredoresExternos": 6723,
   "totalPagamentos2025": 38874,
   "totalPagamentos2026": 27971,
-  "totalConexoesDom": 1071,
-  "totalEmpresasConectadasDom": 626,
+  "totalConexoesDom": 1076,
+  "totalEmpresasConectadasDom": 627,
   "tiposAtoDom": {
     "CONTRATO": 22,
     "CONVENIO": 18,
@@ -75,7 +75,7 @@ export const RESUMO_CONEXOES_OFICIAIS = {
     "top50Percentual": 70.3,
     "contratacoesDiretas2026Valor": 112343844.81,
     "contratacoesDiretas2026Empresas": 555,
-    "totalMovimentadoDecretos": 2828779855.07,
+    "totalMovimentadoDecretos": 2844197803.82,
     "topSecretariasSuplementadas": [
       {
         "orgao": "Secretaria de Educação",

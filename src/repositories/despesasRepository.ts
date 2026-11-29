@@ -404,7 +404,7 @@ export const despesasRepository = {
         for (const c of todos) {
           const v = f.ano === 2025 ? c.meses2025[mIdx] ?? 0 : c.meses2026[mIdx] ?? 0;
           if (v === 0) continue;
-          const alvo = mapa.get(c.area) ?? mapa.get('Administração, Finanças & Legislativo');
+          const alvo = mapa.get(c.area) ?? mapa.get('Administração, Gestão & Tecnologia');
           if (!alvo) continue;
           alvo.total_liquido = Math.round((alvo.total_liquido + v) * 100) / 100;
           alvo.qtd_pagamentos += 1;
